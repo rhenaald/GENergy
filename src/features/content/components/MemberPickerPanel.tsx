@@ -1,7 +1,19 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, ChevronDown, Scale, Search, Shuffle, X } from "lucide-react";
+import { ChevronDown, Scale, Search, Shuffle, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import type { Division, User } from "@/types/genbi";
 import { shuffleArray } from "../utils/content.utils";
@@ -115,20 +127,22 @@ export function MemberPickerPanel({
   return (
     <div className="space-y-2.5 lg:col-span-6">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-semibold text-slate-700">
+        <FieldLabel className="text-xs font-semibold">
           Pilih Anggota Team ({selectedMembers.length} dipilih)
-        </label>
+        </FieldLabel>
         {selectedMembers.length > 0 && (
-          <button
+          <Button
             type="button"
+            variant="link"
+            size="xs"
             onClick={() => {
               onSelectedMembersChange([]);
               setPickerNotice(null);
             }}
-            className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
+            className="h-auto cursor-pointer p-0 text-[11px] font-semibold text-destructive"
           >
             Reset Pilihan
-          </button>
+          </Button>
         )}
       </div>
 
@@ -138,30 +152,34 @@ export function MemberPickerPanel({
             const u = users.find((usr) => usr.id === id);
             if (!u) return null;
             return (
-              <span
+              <Badge
                 key={id}
-                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-[#00338D]"
+                variant="secondary"
+                className="gap-1 border border-primary/20 bg-accent py-0.5 pl-2.5 pr-1 text-[11px] font-semibold text-accent-foreground"
               >
-                {u.fullName}
-                <button
+                <span>{u.fullName}</span>
+                <Button
                   type="button"
+                  variant="ghost"
+                  size="icon-xs"
                   onClick={() => toggleMember(id)}
                   aria-label={`Hapus ${u.fullName}`}
-                  className="rounded-full p-0.5 hover:bg-blue-100 cursor-pointer"
+                  className="size-4 cursor-pointer rounded-full text-accent-foreground hover:bg-primary/10"
                 >
                   <X className="h-3 w-3" />
-                </button>
-              </span>
+                </Button>
+              </Badge>
             );
           })}
         </div>
       )}
 
       <div className="relative">
-        <button
+        <Button
           type="button"
+          variant="outline"
           onClick={() => setDropdownOpen((v) => !v)}
-          className="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5 text-left text-xs text-slate-700 transition-colors hover:border-[#00338D] cursor-pointer"
+          className="h-10 w-full cursor-pointer justify-between rounded-xl bg-secondary px-3.5 text-left text-xs font-normal text-foreground hover:border-primary"
         >
           <span className="truncate">
             {selectedMembers.length === 0
@@ -170,28 +188,33 @@ export function MemberPickerPanel({
           </span>
           <ChevronDown
             className={cn(
-              "h-4 w-4 shrink-0 text-slate-400 transition-transform",
+              "h-4 w-4 shrink-0 text-muted-foreground transition-transform",
               dropdownOpen && "rotate-180"
             )}
           />
-        </button>
+        </Button>
 
         {dropdownOpen && (
-          <div className="mt-1.5 rounded-2xl border border-slate-200 bg-white p-2 shadow-lg">
+          <div className="mt-1.5 rounded-2xl border border-border bg-card p-2 shadow-lg">
             <div className="relative mb-2">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-              <input
+              <Search className="pointer-events-none absolute top-1/2 left-3 z-10 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
+              <Input
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama atau divisi..."
-                className="w-full rounded-xl border border-slate-200 bg-[#FAFAF8] py-1.5 pr-3 pl-8 text-xs focus:border-[#00338D] focus:bg-white focus:outline-none"
+                className="h-8 rounded-xl bg-secondary pl-8 pr-3 text-xs"
               />
             </div>
 
-            <div className="max-h-44 space-y-1 overflow-y-auto pr-1">
+            <div
+              role="listbox"
+              aria-multiselectable="true"
+              aria-label="Daftar anggota"
+              className="max-h-44 space-y-1 overflow-y-auto pr-1"
+            >
               {searchedUsers.length === 0 ? (
-                <p className="py-3 text-center text-xs text-slate-400">
+                <p className="py-3 text-center text-xs text-muted-foreground">
                   Anggota tidak ditemukan.
                 </p>
               ) : (
@@ -201,37 +224,41 @@ export function MemberPickerPanel({
                     divisions.find((d) => d.id === u.divisionId)?.name ?? "";
                   const activeTeams = activeTeamByUser.get(u.id);
                   return (
-                    <button
+                    <div
                       key={u.id}
-                      type="button"
                       onClick={() => toggleMember(u.id)}
+                      role="option"
+                      aria-selected={selected}
+                      tabIndex={0}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          toggleMember(u.id);
+                        }
+                      }}
                       className={cn(
-                        "flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors cursor-pointer",
+                        "flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/30",
                         selected
-                          ? "bg-blue-50 text-[#00338D]"
-                          : "hover:bg-slate-50 text-slate-700"
+                          ? "bg-accent text-accent-foreground hover:bg-accent/80"
+                          : "text-foreground hover:bg-muted"
                       )}
                     >
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <p className="truncate font-semibold">{u.fullName}</p>
-                        <p className="truncate text-[10px] text-slate-500">
+                        <p className="truncate text-[10px] font-normal text-muted-foreground">
                           {divName}
                           {activeTeams && activeTeams.length > 0
                             ? ` • Sudah di ${activeTeams.join(", ")}`
                             : " • Belum masuk team"}
                         </p>
                       </div>
-                      <span
-                        className={cn(
-                          "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
-                          selected
-                            ? "border-[#00338D] bg-[#00338D] text-white"
-                            : "border-slate-300 bg-white"
-                        )}
-                      >
-                        {selected && <Check className="h-3 w-3" />}
-                      </span>
-                    </button>
+                      <Checkbox
+                        checked={selected}
+                        tabIndex={-1}
+                        aria-hidden
+                        className="pointer-events-none"
+                      />
+                    </div>
                   );
                 })
               )}
@@ -240,14 +267,14 @@ export function MemberPickerPanel({
         )}
       </div>
 
-      <div className="rounded-2xl border border-slate-200/80 bg-[#FAFAF8] p-3 space-y-2.5">
-        <span className="text-[11px] font-semibold text-slate-600">
+      <div className="space-y-2.5 rounded-2xl border border-border bg-secondary p-3">
+        <span className="text-[11px] font-semibold text-muted-foreground">
           Bantuan Pilih Otomatis ({unassignedUsers.length} belum masuk team)
         </span>
 
         <div className="space-y-2">
           <div className="flex items-center gap-1.5">
-            <input
+            <Input
               type="number"
               min={1}
               value={randomCount}
@@ -255,48 +282,58 @@ export function MemberPickerPanel({
                 setRandomCount(Math.max(1, Number(e.target.value) || 1))
               }
               aria-label="Jumlah anggota acak"
-              className="w-14 shrink-0 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center text-xs font-semibold text-slate-800 focus:border-[#00338D] focus:outline-none"
+              className="h-8 w-14 shrink-0 rounded-xl bg-card px-2 text-center text-xs font-semibold"
             />
-            <button
+            <Button
               type="button"
+              variant="outline"
               onClick={handleRandomPick}
-              className="inline-flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#00338D] hover:text-[#00338D] cursor-pointer"
+              className="h-8 flex-1 cursor-pointer gap-1.5 whitespace-nowrap rounded-xl bg-card text-xs font-semibold hover:border-primary hover:text-primary"
             >
-              <Shuffle className="h-3.5 w-3.5 shrink-0 text-[#00338D]" />
+              <Shuffle className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span>Acak Belum Terpilih</span>
-            </button>
+            </Button>
           </div>
 
           <div className="flex items-center gap-1.5">
-            <select
+            <Select
               value={distributeDivision}
-              onChange={(e) => setDistributeDivision(e.target.value)}
-              className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-[#00338D] focus:outline-none"
+              onValueChange={(value) => setDistributeDivision(value ?? "all")}
             >
-              <option value="all">Semua Divisi (1/divisi)</option>
-              {divisions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
-            <button
+              <SelectTrigger className="h-8 min-w-0 flex-1 rounded-xl bg-card text-xs">
+                <SelectValue>
+                  {(val: string | null) =>
+                    !val || val === "all"
+                      ? "Semua Divisi (1/divisi)"
+                      : divisions.find((d) => d.id === val)?.name ?? val
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Semua Divisi (1/divisi)</SelectItem>
+                {divisions.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {d.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
               type="button"
+              variant="outline"
               onClick={handleDistributeByDivision}
-              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition-colors hover:border-[#00338D] hover:text-[#00338D] cursor-pointer"
+              className="h-8 shrink-0 cursor-pointer gap-1 whitespace-nowrap rounded-xl bg-card text-xs font-semibold hover:border-primary hover:text-primary"
             >
-              <Scale className="h-3.5 w-3.5 shrink-0 text-[#00338D]" />
+              <Scale className="h-3.5 w-3.5 shrink-0 text-primary" />
               <span>
                 {distributeDivision === "all" ? "1 / Divisi" : "+1 dari Biro"}
               </span>
-            </button>
+            </Button>
           </div>
         </div>
 
         {pickerNotice && (
-          <p className="text-[11px] font-medium text-[#00338D]">
-            {pickerNotice}
-          </p>
+          <p className="text-[11px] font-medium text-primary">{pickerNotice}</p>
         )}
       </div>
     </div>

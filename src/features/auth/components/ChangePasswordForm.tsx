@@ -3,8 +3,16 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertTriangle, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import {
+  AlertCircle,
+  AlertTriangle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+} from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -13,9 +21,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldError } from "@/components/ui/field-error";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { applyServerFieldErrors } from "@/lib/action-result";
 import { useChangePasswordMutation } from "../hooks/use-auth-mutations";
 import {
@@ -35,13 +47,17 @@ export function ChangePasswordForm({
   const changePasswordMutation = useChangePasswordMutation();
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setError,
+    getValues,
+    trigger,
     formState: { errors, isDirty },
   } = useForm<ChangePasswordInput>({
     resolver: zodResolver(changePasswordSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       currentPassword: "",
       newPassword: "",
@@ -104,104 +120,147 @@ export function ChangePasswordForm({
 
       <CardContent className="space-y-4">
         {mustChangePassword && (
-          <div
-            role="status"
-            className="flex items-start gap-2.5 rounded-xl border border-warning/30 bg-warning-subtle p-3 text-xs text-warning"
-          >
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" />
-            <p>
+          <Alert className="rounded-xl border-warning/30 bg-warning-subtle p-3 text-warning">
+            <AlertTriangle />
+            <AlertDescription className="text-xs text-warning">
               Anda sedang menggunakan password sementara. Silakan ganti password
               terlebih dahulu untuk melanjutkan ke portal.
-            </p>
-          </div>
+            </AlertDescription>
+          </Alert>
         )}
 
         {errors.root?.server?.message && (
-          <div
-            role="alert"
-            className="rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs font-medium text-destructive"
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3.5 py-2.5"
           >
-            {errors.root.server.message}
-          </div>
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
         )}
 
         {changePasswordMutation.isSuccess && !isDirty && (
-          <div
-            role="status"
-            className="flex items-center gap-2 rounded-xl border border-success/30 bg-success-subtle px-3.5 py-2.5 text-xs font-medium text-success"
-          >
-            <CheckCircle2 className="size-4 shrink-0" />
-            <span>Password berhasil diperbarui.</span>
-          </div>
+          <Alert className="rounded-xl border-success/30 bg-success-subtle px-3.5 py-2.5 text-success">
+            <CheckCircle2 />
+            <AlertDescription className="text-xs font-medium text-success">
+              Password berhasil diperbarui.
+            </AlertDescription>
+          </Alert>
         )}
 
-        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-          <div className="space-y-1">
-            <Label htmlFor="current-password" className="text-xs font-semibold">
-              Password Saat Ini
-            </Label>
-            <Input
-              id="current-password"
-              type={showPasswords ? "text" : "password"}
-              autoComplete="current-password"
-              disabled={submitting}
-              aria-invalid={Boolean(errors.currentPassword)}
-              placeholder="Masukkan password saat ini"
-              className="h-10 rounded-xl"
-              {...register("currentPassword")}
+        <form onSubmit={handleSubmit(onSubmit)} noValidate>
+          <FieldGroup>
+            <Controller
+              control={control}
+              name="currentPassword"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel
+                    htmlFor="current-password"
+                    className="text-xs font-semibold"
+                  >
+                    Password Saat Ini
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="current-password"
+                    type={showPasswords ? "text" : "password"}
+                    autoComplete="current-password"
+                    disabled={submitting}
+                    aria-invalid={fieldState.invalid}
+                    placeholder="Masukkan password saat ini"
+                    className="h-10 rounded-xl bg-card"
+                    onChange={(e) => {
+                      field.onChange(e);
+                      if (getValues("newPassword")) {
+                        void trigger("newPassword");
+                      }
+                    }}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
             />
-            <FieldError message={errors.currentPassword?.message} />
-          </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Label htmlFor="new-password" className="text-xs font-semibold">
-                Password Baru
-              </Label>
-              <Input
-                id="new-password"
-                type={showPasswords ? "text" : "password"}
-                autoComplete="new-password"
-                disabled={submitting}
-                aria-invalid={Boolean(errors.newPassword)}
-                placeholder="Minimal 8 karakter"
-                className="h-10 rounded-xl"
-                {...register("newPassword")}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Controller
+                control={control}
+                name="newPassword"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel
+                      htmlFor="new-password"
+                      className="text-xs font-semibold"
+                    >
+                      Password Baru
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="new-password"
+                      type={showPasswords ? "text" : "password"}
+                      autoComplete="new-password"
+                      disabled={submitting}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Minimal 8 karakter"
+                      className="h-10 rounded-xl bg-card"
+                      onChange={(e) => {
+                        field.onChange(e);
+                        if (getValues("confirmPassword")) {
+                          void trigger("confirmPassword");
+                        }
+                      }}
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
               />
-              <FieldError message={errors.newPassword?.message} />
+
+              <Controller
+                control={control}
+                name="confirmPassword"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel
+                      htmlFor="confirm-password"
+                      className="text-xs font-semibold"
+                    >
+                      Konfirmasi Password Baru
+                    </FieldLabel>
+                    <Input
+                      {...field}
+                      id="confirm-password"
+                      type={showPasswords ? "text" : "password"}
+                      autoComplete="new-password"
+                      disabled={submitting}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Ulangi password baru"
+                      className="h-10 rounded-xl bg-card"
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
             </div>
 
-            <div className="space-y-1">
-              <Label
-                htmlFor="confirm-password"
-                className="text-xs font-semibold"
+            <div className="flex justify-end pt-1">
+              <Button
+                type="submit"
+                disabled={submitting}
+                className="h-9 cursor-pointer rounded-full px-5 text-xs font-semibold"
               >
-                Konfirmasi Password Baru
-              </Label>
-              <Input
-                id="confirm-password"
-                type={showPasswords ? "text" : "password"}
-                autoComplete="new-password"
-                disabled={submitting}
-                aria-invalid={Boolean(errors.confirmPassword)}
-                placeholder="Ulangi password baru"
-                className="h-10 rounded-xl"
-                {...register("confirmPassword")}
-              />
-              <FieldError message={errors.confirmPassword?.message} />
+                {submitting && <Loader2 className="size-3.5 animate-spin" />}
+                <span>{submitting ? "Menyimpan..." : "Simpan Password"}</span>
+              </Button>
             </div>
-          </div>
-
-          <div className="flex justify-end pt-1">
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="h-9 cursor-pointer rounded-full px-5 text-xs font-semibold"
-            >
-              {submitting && <Loader2 className="size-3.5 animate-spin" />}
-              <span>{submitting ? "Menyimpan..." : "Simpan Password"}</span>
-            </Button>
-          </div>
+          </FieldGroup>
         </form>
       </CardContent>
     </Card>

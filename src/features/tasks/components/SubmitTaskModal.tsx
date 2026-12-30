@@ -2,11 +2,18 @@
 
 import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileUp, Loader2, Send } from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { AlertCircle, FileUp, Loader2, Send } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import type { Task } from "@/types/genbi";
 import {
   useSubmitTaskMutation,
@@ -39,15 +46,17 @@ function SubmitTaskForm({
   );
 
   const {
-    register,
     control,
     handleSubmit,
     setValue,
     reset,
     setError,
+    trigger,
     formState: { errors },
   } = useForm<SubmitTaskFormInput>({
     resolver: zodResolver(schema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       taskId: task.id,
       content: "",
@@ -77,93 +86,108 @@ function SubmitTaskForm({
   };
 
   return (
-    <form
-      onSubmit={handleSubmit(handleFormSubmit)}
-      noValidate
-      className="space-y-4"
-    >
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+    <form onSubmit={handleSubmit(handleFormSubmit)} noValidate>
+      <FieldGroup>
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div>
-        <label
-          htmlFor="sub-content"
-          className="text-xs font-semibold text-foreground"
-        >
-          {task.submissionType === "link"
-            ? "Link Hasil Tugas (https://...)"
-            : "Jawaban Tugas"}
-        </label>
-        <textarea
-          id="sub-content"
-          rows={3}
-          disabled={submitting}
-          aria-invalid={Boolean(errors.content)}
-          placeholder={
-            task.submissionType === "link"
-              ? "https://drive.google.com/..."
-              : "Tulis jawaban Anda..."
-          }
-          className={cn(
-            "mt-1.5 w-full rounded-xl border border-input bg-secondary px-3.5 py-2.5 text-xs text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60",
-            errors.content && "border-destructive focus:border-destructive"
+        <Controller
+          control={control}
+          name="content"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="sub-content" className="text-xs font-semibold">
+                {task.submissionType === "link"
+                  ? "Link Hasil Tugas (https://...)"
+                  : "Jawaban Tugas"}
+              </FieldLabel>
+              <Textarea
+                {...field}
+                id="sub-content"
+                rows={3}
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder={
+                  task.submissionType === "link"
+                    ? "https://drive.google.com/..."
+                    : "Tulis jawaban Anda..."
+                }
+                className="min-h-20 rounded-xl bg-secondary text-xs"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-          {...register("content")}
         />
-        <FieldError message={errors.content?.message} />
-      </div>
 
-      <div>
-        <span className="text-xs font-semibold text-foreground">
-          Lampiran File (Opsional)
-        </span>
-        <label className="mt-1.5 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-input bg-secondary px-3.5 py-2.5 text-xs text-muted-foreground hover:border-primary">
-          <FileUp className="h-4 w-4 shrink-0 text-primary" />
-          <span className="truncate">
-            {fileName || "Pilih file dokumen / PDF"}
-          </span>
+        <Field>
+          <FieldLabel htmlFor="sub-file" className="text-xs font-semibold">
+            Lampiran File (Opsional)
+          </FieldLabel>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            nativeButton={false}
+            render={
+              <label
+                htmlFor="sub-file"
+                className="h-10 w-full cursor-pointer justify-start rounded-xl border-dashed bg-secondary px-3.5 text-xs font-normal text-muted-foreground hover:border-primary"
+              />
+            }
+          >
+            <FileUp className="h-4 w-4 shrink-0 text-primary" />
+            <span className="truncate">
+              {fileName || "Pilih file dokumen / PDF"}
+            </span>
+          </Button>
           <input
+            id="sub-file"
             type="file"
             disabled={submitting}
-            className="hidden"
-            onChange={(e) =>
+            className="sr-only"
+            onChange={(e) => {
               setValue("fileName", e.target.files?.[0]?.name ?? "", {
                 shouldValidate: true,
                 shouldDirty: true,
-              })
-            }
+              });
+              void trigger("content");
+            }}
           />
-        </label>
-      </div>
+        </Field>
 
-      <div className="flex gap-2 pt-1">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-5 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-primary-hover cursor-pointer disabled:opacity-60"
-        >
-          {submitting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Send className="h-3.5 w-3.5" />
-          )}
-          <span>{submitting ? "Mengirim..." : "Kirim Tugas"}</span>
-        </button>
-      </div>
+        <div className="flex gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-10 cursor-pointer rounded-full px-5 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-10 flex-1 cursor-pointer gap-1.5 rounded-full text-xs font-bold"
+          >
+            {submitting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            <span>{submitting ? "Mengirim..." : "Kirim Tugas"}</span>
+          </Button>
+        </div>
+      </FieldGroup>
     </form>
   );
 }
@@ -181,7 +205,12 @@ export function SubmitTaskModal({
       subtitle={task?.title}
     >
       {task && (
-        <SubmitTaskForm key={task.id} task={task} onClose={onClose} onSubmit={onSubmit} />
+        <SubmitTaskForm
+          key={task.id}
+          task={task}
+          onClose={onClose}
+          onSubmit={onSubmit}
+        />
       )}
     </ResponsiveModal>
   );

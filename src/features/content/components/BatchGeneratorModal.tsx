@@ -2,8 +2,11 @@
 
 import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { FieldGroup } from "@/components/ui/field";
 import { ResponsiveModal } from "@/components/ui/skiper";
 import type { Division, User } from "@/types/genbi";
 import {
@@ -37,7 +40,6 @@ function BatchGeneratorForm({
   const batchMutation = useCreateTeamsBatchMutation(onSaveBatch);
 
   const {
-    register,
     control,
     handleSubmit,
     setError,
@@ -45,6 +47,8 @@ function BatchGeneratorForm({
     formState: { errors },
   } = useForm<BatchGeneratorFormInput>({
     resolver: zodResolver(batchGeneratorSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       batchMode: "team_count",
       batchTeamCount: 3,
@@ -151,63 +155,66 @@ function BatchGeneratorForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <BatchConfigPanel
-          control={control}
-          register={register}
-          errors={errors}
-          divisions={divisions}
-          batchMode={batchMode}
-          eligibleCount={batchEligibleUsers.length}
-          computedTeamCount={computedBatchTeamCount}
-          hasPreview={fields.length > 0}
-          submitting={submitting}
-          onGenerate={handleGenerate}
-        />
-
-        <div className="lg:col-span-7">
-          <BatchPreviewGrid
-            fields={fields}
-            register={register}
-            errors={errors}
-            users={users}
-            anchorDivision={batchAnchorDivision}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <BatchConfigPanel
+            control={control}
+            divisions={divisions}
+            batchMode={batchMode}
+            eligibleCount={batchEligibleUsers.length}
+            computedTeamCount={computedBatchTeamCount}
+            hasPreview={fields.length > 0}
+            submitting={submitting}
+            onGenerate={handleGenerate}
           />
-        </div>
-      </div>
 
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting || nonEmptyCount === 0}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>
-            {submitting
-              ? "Menyimpan..."
-              : `Simpan ${nonEmptyCount || ""} Team`}
-          </span>
-        </button>
-      </div>
+          <div className="lg:col-span-7">
+            <BatchPreviewGrid
+              fields={fields}
+              control={control}
+              users={users}
+              anchorDivision={batchAnchorDivision}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting || nonEmptyCount === 0}
+            className="h-9 cursor-pointer gap-1.5 rounded-full px-5 text-xs font-semibold"
+          >
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>
+              {submitting
+                ? "Menyimpan..."
+                : `Simpan ${nonEmptyCount || ""} Team`}
+            </span>
+          </Button>
+        </div>
+      </FieldGroup>
     </form>
   );
 }

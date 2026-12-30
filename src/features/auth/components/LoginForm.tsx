@@ -5,10 +5,17 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { motion } from "framer-motion";
-import { Eye, EyeOff, Hash, Loader2, Lock } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
-import { cn } from "@/lib/utils";
+import { AlertCircle, Eye, EyeOff, Hash, Loader2, Lock } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { useLoginMutation } from "../hooks/use-auth-mutations";
 import { loginSchema, type LoginInput } from "../schemas/auth.schema";
 
@@ -18,12 +25,14 @@ export function LoginForm() {
   const loginMutation = useLoginMutation();
 
   const {
-    register,
+    control,
     handleSubmit,
     setError,
     formState: { errors },
   } = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       username: "",
       password: "",
@@ -73,94 +82,102 @@ export function LoginForm() {
       </div>
 
       {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="mt-5 rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs font-medium text-destructive"
+        <Alert
+          variant="destructive"
+          className="mt-5 rounded-2xl border-destructive/30 bg-destructive/10 px-4 py-3"
         >
-          {errors.root.server.message}
-        </div>
+          <AlertCircle />
+          <AlertDescription className="text-xs font-medium">
+            {errors.root.server.message}
+          </AlertDescription>
+        </Alert>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6 space-y-4">
-        <div>
-          <label
-            htmlFor="login-npm"
-            className="text-xs font-semibold text-foreground"
-          >
-            NPM
-          </label>
-          <div className="relative mt-1.5">
-            <Hash className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-muted-foreground" />
-            <input
-              id="login-npm"
-              autoComplete="username"
-              disabled={isSubmitting}
-              aria-invalid={Boolean(errors.username)}
-              aria-describedby={errors.username ? "login-npm-error" : undefined}
-              placeholder="Masukkan NPM Anda"
-              {...register("username")}
-              className={cn(
-                "w-full rounded-2xl border border-input bg-card py-3 pl-11 pr-4 text-sm text-foreground shadow-2xs placeholder:text-muted-foreground focus:border-primary focus:outline-none disabled:opacity-60",
-                errors.username && "border-destructive focus:border-destructive"
-              )}
-            />
-          </div>
-          <FieldError id="login-npm-error" message={errors.username?.message} />
-        </div>
-
-        <div>
-          <label
-            htmlFor="login-password"
-            className="text-xs font-semibold text-foreground"
-          >
-            Password
-          </label>
-          <div className="relative mt-1.5">
-            <Lock className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-muted-foreground" />
-            <input
-              id="login-password"
-              autoComplete="current-password"
-              disabled={isSubmitting}
-              aria-invalid={Boolean(errors.password)}
-              aria-describedby={errors.password ? "login-password-error" : undefined}
-              type={showPassword ? "text" : "password"}
-              placeholder="Masukkan password Anda"
-              {...register("password")}
-              className={cn(
-                "w-full rounded-2xl border border-input bg-card py-3 pl-11 pr-11 text-sm text-foreground shadow-2xs placeholder:text-muted-foreground focus:border-primary focus:outline-none disabled:opacity-60",
-                errors.password && "border-destructive focus:border-destructive"
-              )}
-            />
-            <button
-              type="button"
-              disabled={isSubmitting}
-              aria-label={
-                showPassword ? "Sembunyikan password" : "Tampilkan password"
-              }
-              onClick={() => setShowPassword((v) => !v)}
-              className="absolute right-3.5 top-3 rounded-lg p-0.5 text-muted-foreground hover:text-foreground cursor-pointer disabled:opacity-60"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-          <FieldError
-            id="login-password-error"
-            message={errors.password?.message}
+      <form onSubmit={handleSubmit(onSubmit)} noValidate className="mt-6">
+        <FieldGroup>
+          <Controller
+            control={control}
+            name="username"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel
+                  htmlFor="login-npm"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  NPM
+                </FieldLabel>
+                <div className="relative">
+                  <Hash className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    {...field}
+                    id="login-npm"
+                    autoComplete="username"
+                    disabled={isSubmitting}
+                    aria-invalid={fieldState.invalid}
+                    placeholder="Masukkan NPM Anda"
+                    className="h-11 rounded-2xl bg-card pl-11 pr-4 text-sm shadow-2xs"
+                  />
+                </div>
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
           />
-        </div>
 
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3.5 text-sm font-bold text-primary-foreground shadow-sm transition-colors hover:bg-primary-hover cursor-pointer disabled:opacity-70"
-        >
-          {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
-          <span>{isSubmitting ? "Memverifikasi..." : "Masuk ke Portal"}</span>
-        </button>
+          <Controller
+            control={control}
+            name="password"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel
+                  htmlFor="login-password"
+                  className="text-xs font-semibold text-foreground"
+                >
+                  Password
+                </FieldLabel>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    {...field}
+                    id="login-password"
+                    autoComplete="current-password"
+                    disabled={isSubmitting}
+                    aria-invalid={fieldState.invalid}
+                    type={showPassword ? "text" : "password"}
+                    placeholder="Masukkan password Anda"
+                    className="h-11 rounded-2xl bg-card pl-11 pr-11 text-sm shadow-2xs"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    disabled={isSubmitting}
+                    aria-label={
+                      showPassword ? "Sembunyikan password" : "Tampilkan password"
+                    }
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="h-4 w-4" />
+                    ) : (
+                      <Eye className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
+
+          <Button
+            type="submit"
+            disabled={isSubmitting}
+            className="mt-2 h-12 w-full cursor-pointer gap-2 rounded-full text-sm font-bold shadow-sm"
+          >
+            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
+            <span>{isSubmitting ? "Memverifikasi..." : "Masuk ke Portal"}</span>
+          </Button>
+        </FieldGroup>
       </form>
     </motion.div>
   );

@@ -3,10 +3,18 @@
 import type { ChangeEvent } from "react";
 import Image from "next/image";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileUp, Loader2 } from "lucide-react";
+import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { FieldError } from "@/components/ui/field-error";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -15,7 +23,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
 import {
   useAddActivityMutation,
   type AddActivityPayload,
@@ -39,14 +46,10 @@ interface AddActivityModalProps {
   onAdd: (payload: AddActivityPayload) => void;
 }
 
-const inputCls =
-  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
-
 function AddActivityForm({ onClose, onAdd }: Omit<AddActivityModalProps, "open">) {
   const addActivityMutation = useAddActivityMutation(onAdd);
 
   const {
-    register,
     control,
     handleSubmit,
     setValue,
@@ -56,6 +59,8 @@ function AddActivityForm({ onClose, onAdd }: Omit<AddActivityModalProps, "open">
     formState: { errors },
   } = useForm<AddActivityFormInput>({
     resolver: zodResolver(addActivitySchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       type: "prestasi",
       title: "",
@@ -132,226 +137,244 @@ function AddActivityForm({ onClose, onAdd }: Omit<AddActivityModalProps, "open">
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup className="gap-3.5">
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div>
-        <label
-          htmlFor="act-type"
-          className="text-xs font-semibold text-foreground"
-        >
-          Kategori
-        </label>
         <Controller
           control={control}
           name="type"
-          render={({ field }) => (
-            <Select
-              disabled={submitting}
-              value={field.value}
-              onValueChange={(value) => {
-                const next = value as "kesibukan" | "prestasi";
-                field.onChange(next);
-                setValue(
-                  "categoryOrLevel",
-                  next === "prestasi"
-                    ? "Nasional"
-                    : "Organisasi / Kepanitiaan",
-                  { shouldValidate: true }
-                );
-              }}
-            >
-              <SelectTrigger
-                id="act-type"
-                className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
-              >
-                <SelectValue>
-                  {(val: string | null) =>
-                    val
-                      ? TYPE_LABELS[val as "prestasi" | "kesibukan"] ?? val
-                      : "Pilih kategori"
-                  }
-                </SelectValue>
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="prestasi">Prestasi Anggota</SelectItem>
-                <SelectItem value="kesibukan">
-                  Data Kesibukan (Magang/Panitia)
-                </SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-        />
-        <FieldError message={errors.type?.message} />
-      </div>
-
-      <div>
-        <label
-          htmlFor="act-title"
-          className="text-xs font-semibold text-foreground"
-        >
-          {actType === "prestasi"
-            ? "Nama Prestasi"
-            : "Nama Kesibukan / Kegiatan"}
-        </label>
-        <input
-          id="act-title"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.title)}
-          placeholder={
-            actType === "prestasi"
-              ? "Contoh: Juara 1 Lomba Esai Nasional"
-              : "Contoh: Magang Kampus Merdeka / Panitia PKKMB"
-          }
-          className={cn(
-            inputCls,
-            errors.title && "border-destructive focus:border-destructive"
-          )}
-          {...register("title")}
-        />
-        <FieldError message={errors.title?.message} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="act-level"
-            className="text-xs font-semibold text-foreground"
-          >
-            {actType === "prestasi" ? "Tingkat" : "Jenis Kesibukan"}
-          </label>
-          <Controller
-            control={control}
-            name="categoryOrLevel"
-            render={({ field }) => (
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="act-type" className="text-xs font-semibold">
+                Kategori
+              </FieldLabel>
               <Select
                 disabled={submitting}
                 value={field.value}
-                onValueChange={(value) => field.onChange(value ?? "")}
+                onValueChange={(value) => {
+                  const next = value as "kesibukan" | "prestasi";
+                  field.onChange(next);
+                  field.onBlur();
+                  setValue(
+                    "categoryOrLevel",
+                    next === "prestasi"
+                      ? "Nasional"
+                      : "Organisasi / Kepanitiaan",
+                    { shouldValidate: true }
+                  );
+                }}
               >
                 <SelectTrigger
-                  id="act-level"
-                  aria-invalid={Boolean(errors.categoryOrLevel)}
-                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
+                  id="act-type"
+                  className="h-10 w-full rounded-xl bg-secondary text-sm"
                 >
-                  <SelectValue placeholder="Pilih opsi" />
+                  <SelectValue>
+                    {(val: string | null) =>
+                      val
+                        ? TYPE_LABELS[val as "prestasi" | "kesibukan"] ?? val
+                        : "Pilih kategori"
+                    }
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
-                  {levelOptions.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      {option}
-                    </SelectItem>
-                  ))}
+                  <SelectItem value="prestasi">Prestasi Anggota</SelectItem>
+                  <SelectItem value="kesibukan">
+                    Data Kesibukan (Magang/Panitia)
+                  </SelectItem>
                 </SelectContent>
               </Select>
-            )}
-          />
-          <FieldError message={errors.categoryOrLevel?.message} />
-        </div>
-
-        <div>
-          <label
-            htmlFor="act-year"
-            className="text-xs font-semibold text-foreground"
-          >
-            Tahun / Periode
-          </label>
-          <input
-            id="act-year"
-            disabled={submitting}
-            aria-invalid={Boolean(errors.periodOrYear)}
-            placeholder="2026"
-            className={cn(
-              inputCls,
-              errors.periodOrYear && "border-destructive focus:border-destructive"
-            )}
-            {...register("periodOrYear")}
-          />
-          <FieldError message={errors.periodOrYear?.message} />
-        </div>
-      </div>
-
-      <div>
-        <label
-          htmlFor="act-organizer"
-          className="text-xs font-semibold text-foreground"
-        >
-          Tempat / Penyelenggara
-        </label>
-        <input
-          id="act-organizer"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.organizer)}
-          placeholder="Contoh: Bank Indonesia / Kemdikbud / Universitas Siliwangi"
-          className={cn(
-            inputCls,
-            errors.organizer && "border-destructive focus:border-destructive"
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-          {...register("organizer")}
         />
-        <FieldError message={errors.organizer?.message} />
-      </div>
 
-      <div>
-        <span className="text-xs font-semibold text-foreground">
-          Bukti Foto (Maks 5 MB)
-        </span>
-        <label
-          className={cn(
-            "mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-input bg-secondary px-3.5 py-2.5 text-xs text-muted-foreground hover:border-primary",
-            errors.proofImageUrl && "border-destructive"
+        <Controller
+          control={control}
+          name="title"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="act-title" className="text-xs font-semibold">
+                {actType === "prestasi"
+                  ? "Nama Prestasi"
+                  : "Nama Kesibukan / Kegiatan"}
+              </FieldLabel>
+              <Input
+                {...field}
+                id="act-title"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder={
+                  actType === "prestasi"
+                    ? "Contoh: Juara 1 Lomba Esai Nasional"
+                    : "Contoh: Magang Kampus Merdeka / Panitia PKKMB"
+                }
+                className="h-10 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-        >
-          <FileUp className="h-4 w-4 shrink-0 text-primary" />
-          <span className="truncate">
-            {fileName || "Upload bukti foto (JPG, PNG, WEBP)"}
-          </span>
+        />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Controller
+            control={control}
+            name="categoryOrLevel"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="act-level" className="text-xs font-semibold">
+                  {actType === "prestasi" ? "Tingkat" : "Jenis Kesibukan"}
+                </FieldLabel>
+                <Select
+                  disabled={submitting}
+                  value={field.value}
+                  onValueChange={(value) => {
+                    field.onChange(value ?? "");
+                    field.onBlur();
+                  }}
+                >
+                  <SelectTrigger
+                    id="act-level"
+                    aria-invalid={fieldState.invalid}
+                    className="h-10 w-full rounded-xl bg-secondary text-sm"
+                  >
+                    <SelectValue placeholder="Pilih opsi" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {levelOptions.map((option) => (
+                      <SelectItem key={option} value={option}>
+                        {option}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="periodOrYear"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="act-year" className="text-xs font-semibold">
+                  Tahun / Periode
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="act-year"
+                  disabled={submitting}
+                  aria-invalid={fieldState.invalid}
+                  placeholder="2026"
+                  className="h-10 rounded-xl bg-secondary text-sm"
+                />
+                {fieldState.invalid && (
+                  <FieldError errors={[fieldState.error]} />
+                )}
+              </Field>
+            )}
+          />
+        </div>
+
+        <Controller
+          control={control}
+          name="organizer"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="act-organizer" className="text-xs font-semibold">
+                Tempat / Penyelenggara
+              </FieldLabel>
+              <Input
+                {...field}
+                id="act-organizer"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Contoh: Bank Indonesia / Kemdikbud / Universitas Siliwangi"
+                className="h-10 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Field data-invalid={Boolean(errors.proofImageUrl)}>
+          <FieldLabel htmlFor="act-proof" className="text-xs font-semibold">
+            Bukti Foto (Maks 5 MB)
+          </FieldLabel>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.proofImageUrl)}
+            nativeButton={false}
+            render={
+              <label
+                htmlFor="act-proof"
+                className="h-10 w-full cursor-pointer justify-start rounded-xl border-dashed bg-secondary px-3.5 text-xs font-normal text-muted-foreground hover:border-primary"
+              />
+            }
+          >
+            <FileUp className="h-4 w-4 shrink-0 text-primary" />
+            <span className="truncate">
+              {fileName || "Upload bukti foto (JPG, PNG, WEBP)"}
+            </span>
+          </Button>
           <input
+            id="act-proof"
             type="file"
             disabled={submitting}
             accept="image/jpeg,image/png,image/webp"
-            className="hidden"
+            className="sr-only"
             onChange={handlePhotoChange}
           />
-        </label>
-        <FieldError message={errors.proofImageUrl?.message} />
-        {proofImageUrl && (
-          <Image
-            src={proofImageUrl}
-            alt="Preview bukti foto"
-            width={144}
-            height={96}
-            unoptimized
-            className="mt-2 h-24 w-36 rounded-xl border border-border object-cover"
-          />
-        )}
-      </div>
+          {errors.proofImageUrl && (
+            <FieldError errors={[errors.proofImageUrl]} />
+          )}
+          {proofImageUrl && (
+            <Image
+              src={proofImageUrl}
+              alt="Preview bukti foto"
+              width={144}
+              height={96}
+              unoptimized
+              className="mt-2 h-24 w-36 rounded-xl border border-border object-cover"
+            />
+          )}
+        </Field>
 
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-60"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>{submitting ? "Menyimpan..." : "Simpan Data"}</span>
-        </button>
-      </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-9 cursor-pointer gap-1.5 rounded-full px-5 text-xs font-semibold"
+          >
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>{submitting ? "Menyimpan..." : "Simpan Data"}</span>
+          </Button>
+        </div>
+      </FieldGroup>
     </form>
   );
 }

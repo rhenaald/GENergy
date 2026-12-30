@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, Plus, Trash2 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,8 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
-import { Label } from "@/components/ui/label";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
   Select,
   SelectContent,
@@ -53,9 +53,12 @@ function ManageRolesContent({
     control,
     handleSubmit,
     setError,
+    trigger,
     formState: { errors },
   } = useForm<GrantRoleInput>({
     resolver: zodResolver(grantRoleSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       userId: user.id,
       role: "ADMIN",
@@ -104,12 +107,15 @@ function ManageRolesContent({
   return (
     <div className="space-y-4">
       {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        <Alert
+          variant="destructive"
+          className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
         >
-          {errors.root.server.message}
-        </div>
+          <AlertCircle />
+          <AlertDescription className="text-xs font-medium">
+            {errors.root.server.message}
+          </AlertDescription>
+        </Alert>
       )}
 
       <div className="space-y-2">
@@ -174,20 +180,27 @@ function ManageRolesContent({
       >
         <p className="text-xs font-semibold text-foreground">Tambah Role Baru</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1">
-            <Label htmlFor="mr-role" className="text-xs">
-              Role
-            </Label>
-            <Controller
-              control={control}
-              name="role"
-              render={({ field }) => (
+          <Controller
+            control={control}
+            name="role"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="mr-role" className="text-xs">
+                  Role
+                </FieldLabel>
                 <Select
                   disabled={isBusy}
                   value={field.value}
-                  onValueChange={(value) => field.onChange(value as RoleType)}
+                  onValueChange={(value) => {
+                    field.onChange(value as RoleType);
+                    field.onBlur();
+                    void trigger("divisionId");
+                  }}
                 >
-                  <SelectTrigger id="mr-role" className="h-9 w-full rounded-xl">
+                  <SelectTrigger
+                    id="mr-role"
+                    className="h-9 w-full rounded-xl bg-card"
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -196,33 +209,37 @@ function ManageRolesContent({
                     <SelectItem value="SUPER_USER">SUPER_USER</SelectItem>
                   </SelectContent>
                 </Select>
-              )}
-            />
-            <FieldError message={errors.role?.message} />
-          </div>
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
 
           {selectedRole !== "SUPER_USER" && (
-            <div className="space-y-1">
-              <Label htmlFor="mr-div" className="text-xs">
-                Cakupan Divisi
-              </Label>
-              <Controller
-                control={control}
-                name="divisionId"
-                render={({ field }) => (
+            <Controller
+              control={control}
+              name="divisionId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="mr-div" className="text-xs">
+                    Cakupan Divisi
+                  </FieldLabel>
                   <Select
                     disabled={isBusy}
                     value={field.value ?? ""}
-                    onValueChange={(value) => field.onChange(value ?? "")}
+                    onValueChange={(value) => {
+                      field.onChange(value ?? "");
+                      field.onBlur();
+                    }}
                   >
                     <SelectTrigger
                       id="mr-div"
-                      aria-invalid={Boolean(errors.divisionId)}
-                      className="h-9 w-full rounded-xl"
+                      aria-invalid={fieldState.invalid}
+                      className="h-9 w-full rounded-xl bg-card"
                     >
                       <SelectValue placeholder="Pilih divisi">
                         {(val: string | null) =>
-                          divisions.find((d) => d.id === val)?.name ?? "Pilih divisi"
+                          divisions.find((d) => d.id === val)?.name ??
+                          "Pilih divisi"
                         }
                       </SelectValue>
                     </SelectTrigger>
@@ -234,17 +251,19 @@ function ManageRolesContent({
                       ))}
                     </SelectContent>
                   </Select>
-                )}
-              />
-              <FieldError message={errors.divisionId?.message} />
-            </div>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
           )}
         </div>
 
         <Button
           type="submit"
           disabled={isBusy}
-          className="cursor-pointer gap-1.5 rounded-full px-4 text-xs"
+          className="h-9 cursor-pointer gap-1.5 rounded-full px-4 text-xs"
         >
           {grantMutation.isPending ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -284,7 +303,7 @@ function ManageRolesContent({
           variant="outline"
           disabled={isBusy}
           onClick={onClose}
-          className="cursor-pointer rounded-full"
+          className="h-9 cursor-pointer rounded-full px-4"
         >
           Tutup
         </Button>

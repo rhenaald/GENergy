@@ -1,11 +1,18 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import type { ContentProject } from "@/types/genbi";
 import { useReviewBriefMutation } from "../hooks/use-content-mutations";
 import {
@@ -34,13 +41,15 @@ function ReviewBriefForm({
 }) {
   const reviewMutation = useReviewBriefMutation(onDecision);
   const {
-    register,
+    control,
     handleSubmit,
     setValue,
     setError,
     formState: { errors },
   } = useForm<ReviewBriefFormInput>({
     resolver: zodResolver(reviewBriefSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       decision: "brief_acc",
       feedback:
@@ -73,72 +82,78 @@ function ReviewBriefForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {project.brief && (
-        <div className="rounded-2xl border border-border bg-secondary p-3.5 text-xs text-foreground">
-          <p className="font-bold text-foreground">
-            {project.brief.targetPlatform}
-          </p>
-          <p className="mt-1 leading-relaxed text-muted-foreground">
-            {project.brief.summary}
-          </p>
-        </div>
-      )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        {project.brief && (
+          <div className="rounded-2xl border border-border bg-secondary p-3.5 text-xs text-foreground">
+            <p className="font-bold text-foreground">
+              {project.brief.targetPlatform}
+            </p>
+            <p className="mt-1 leading-relaxed text-muted-foreground">
+              {project.brief.summary}
+            </p>
+          </div>
+        )}
 
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div>
-        <label
-          htmlFor="rb-feedback"
-          className="text-xs font-semibold text-foreground"
-        >
-          Catatan untuk Team
-        </label>
-        <textarea
-          id="rb-feedback"
-          rows={3}
-          disabled={submitting}
-          aria-invalid={Boolean(errors.feedback)}
-          placeholder="Catatan persetujuan atau poin revisi (wajib saat meminta revisi)..."
-          className={cn(
-            "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60",
-            errors.feedback && "border-destructive focus:border-destructive"
+        <Controller
+          control={control}
+          name="feedback"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="rb-feedback" className="text-xs font-semibold">
+                Catatan untuk Team
+              </FieldLabel>
+              <Textarea
+                {...field}
+                id="rb-feedback"
+                rows={3}
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Catatan persetujuan atau poin revisi (wajib saat meminta revisi)..."
+                className="min-h-20 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-          {...register("feedback")}
         />
-        <FieldError message={errors.feedback?.message} />
-      </div>
 
-      <div className="flex flex-wrap justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={() => submitWithDecision("revision")}
-          className="rounded-full border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs font-semibold text-destructive hover:bg-destructive/15 cursor-pointer disabled:opacity-60"
-        >
-          Minta Revisi
-        </button>
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={() => submitWithDecision("brief_acc")}
-          className="inline-flex items-center gap-1.5 rounded-full bg-success px-5 py-2 text-xs font-semibold text-success-foreground hover:opacity-90 cursor-pointer disabled:opacity-60"
-        >
-          {submitting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <CheckCircle2 className="h-3.5 w-3.5" />
-          )}
-          <span>ACC Brief</span>
-        </button>
-      </div>
+        <div className="flex flex-wrap justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={submitting}
+            onClick={() => submitWithDecision("revision")}
+            className="h-9 cursor-pointer rounded-full border border-destructive/30 px-4 text-xs font-semibold"
+          >
+            Minta Revisi
+          </Button>
+          <Button
+            type="button"
+            disabled={submitting}
+            onClick={() => submitWithDecision("brief_acc")}
+            className="h-9 cursor-pointer gap-1.5 rounded-full bg-success px-5 text-xs font-semibold text-success-foreground hover:bg-success/90"
+          >
+            {submitting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <CheckCircle2 className="h-3.5 w-3.5" />
+            )}
+            <span>ACC Brief</span>
+          </Button>
+        </div>
+      </FieldGroup>
     </form>
   );
 }

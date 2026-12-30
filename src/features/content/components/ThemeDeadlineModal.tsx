@@ -1,10 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { ResponsiveModal } from "@/components/ui/skiper";
+import { Textarea } from "@/components/ui/textarea";
 import type { ContentProject } from "@/types/genbi";
 import { useUpdateThemeMutation } from "../hooks/use-content-mutations";
 import {
@@ -24,9 +33,6 @@ interface ThemeDeadlineModalProps {
   ) => void;
 }
 
-const inputCls =
-  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
-
 function ThemeDeadlineForm({
   project,
   onClose,
@@ -38,12 +44,14 @@ function ThemeDeadlineForm({
 }) {
   const updateMutation = useUpdateThemeMutation(onUpdate);
   const {
-    register,
+    control,
     handleSubmit,
     setError,
     formState: { errors },
   } = useForm<ThemeDeadlineFormInput>({
     resolver: zodResolver(themeDeadlineSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       theme: project.theme ?? "",
       description: project.description ?? "",
@@ -84,103 +92,123 @@ function ThemeDeadlineForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
-
-      <div>
-        <label
-          htmlFor="td-theme"
-          className="text-xs font-semibold text-foreground"
-        >
-          Tema Konten (Opsional)
-        </label>
-        <input
-          id="td-theme"
-          disabled={submitting}
-          placeholder="Contoh: Edukasi QRIS Lintas Negara"
-          className={inputCls}
-          {...register("theme")}
-        />
-        <FieldError message={errors.theme?.message} />
-      </div>
-
-      <div>
-        <label
-          htmlFor="td-desc"
-          className="text-xs font-semibold text-foreground"
-        >
-          Arahan / Deskripsi Tema (Opsional)
-        </label>
-        <textarea
-          id="td-desc"
-          rows={3}
-          disabled={submitting}
-          placeholder="Jelaskan objektif konten dan pesan utama..."
-          className={inputCls}
-          {...register("description")}
-        />
-        <FieldError message={errors.description?.message} />
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <label
-            htmlFor="td-brief-dl"
-            className="text-xs font-semibold text-foreground"
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup className="gap-3.5">
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
           >
-            Deadline Brief
-          </label>
-          <input
-            id="td-brief-dl"
-            type="date"
-            disabled={submitting}
-            className={inputCls}
-            {...register("briefDeadline")}
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Controller
+          control={control}
+          name="theme"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="td-theme" className="text-xs font-semibold">
+                Tema Konten (Opsional)
+              </FieldLabel>
+              <Input
+                {...field}
+                id="td-theme"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Contoh: Edukasi QRIS Lintas Negara"
+                className="h-10 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="description"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="td-desc" className="text-xs font-semibold">
+                Arahan / Deskripsi Tema (Opsional)
+              </FieldLabel>
+              <Textarea
+                {...field}
+                id="td-desc"
+                rows={3}
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Jelaskan objektif konten dan pesan utama..."
+                className="min-h-20 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Controller
+            control={control}
+            name="briefDeadline"
+            render={({ field }) => (
+              <Field>
+                <FieldLabel htmlFor="td-brief-dl" className="text-xs font-semibold">
+                  Deadline Brief
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="td-brief-dl"
+                  type="date"
+                  disabled={submitting}
+                  className="h-10 rounded-xl bg-secondary text-sm"
+                />
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="contentDeadline"
+            render={({ field }) => (
+              <Field>
+                <FieldLabel htmlFor="td-content-dl" className="text-xs font-semibold">
+                  Deadline Konten Final
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="td-content-dl"
+                  type="date"
+                  disabled={submitting}
+                  className="h-10 rounded-xl bg-secondary text-sm"
+                />
+              </Field>
+            )}
           />
         </div>
 
-        <div>
-          <label
-            htmlFor="td-content-dl"
-            className="text-xs font-semibold text-foreground"
-          >
-            Deadline Konten Final
-          </label>
-          <input
-            id="td-content-dl"
-            type="date"
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
             disabled={submitting}
-            className={inputCls}
-            {...register("contentDeadline")}
-          />
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-9 cursor-pointer gap-1.5 rounded-full px-5 text-xs font-semibold"
+          >
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>{submitting ? "Menyimpan..." : "Simpan Perubahan"}</span>
+          </Button>
         </div>
-      </div>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-60"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>{submitting ? "Menyimpan..." : "Simpan Perubahan"}</span>
-        </button>
-      </div>
+      </FieldGroup>
     </form>
   );
 }

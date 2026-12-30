@@ -1,11 +1,19 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { FileUp, Loader2, Send } from "lucide-react";
-import { useForm, useWatch } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { AlertCircle, FileUp, Loader2, Send } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import type { ContentProject, ContentSubmission } from "@/types/genbi";
 import { useSubmitFinalContentMutation } from "../hooks/use-content-mutations";
 import {
@@ -22,9 +30,6 @@ interface FinalSubmitModalProps {
   ) => void;
 }
 
-const inputCls =
-  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
-
 function FinalSubmitForm({
   project,
   onClose,
@@ -36,7 +41,6 @@ function FinalSubmitForm({
 }) {
   const submitFinalMutation = useSubmitFinalContentMutation(onSubmitFinal);
   const {
-    register,
     control,
     handleSubmit,
     setValue,
@@ -45,6 +49,8 @@ function FinalSubmitForm({
     formState: { errors },
   } = useForm<FinalSubmitFormInput>({
     resolver: zodResolver(finalSubmitSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       contentLink: "",
       caption: "",
@@ -77,103 +83,121 @@ function FinalSubmitForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup className="gap-3.5">
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div>
-        <label
-          htmlFor="fs-link"
-          className="text-xs font-semibold text-foreground"
-        >
-          Link Hasil Konten
-        </label>
-        <input
-          id="fs-link"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.contentLink)}
-          placeholder="https://drive.google.com/... atau link IG/TikTok"
-          className={cn(
-            inputCls,
-            errors.contentLink && "border-destructive focus:border-destructive"
+        <Controller
+          control={control}
+          name="contentLink"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="fs-link" className="text-xs font-semibold">
+                Link Hasil Konten
+              </FieldLabel>
+              <Input
+                {...field}
+                id="fs-link"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="https://drive.google.com/... atau link IG/TikTok"
+                className="h-10 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-          {...register("contentLink")}
         />
-        <FieldError message={errors.contentLink?.message} />
-      </div>
 
-      <div>
-        <label
-          htmlFor="fs-caption"
-          className="text-xs font-semibold text-foreground"
-        >
-          Caption Publikasi
-        </label>
-        <textarea
-          id="fs-caption"
-          rows={3}
-          disabled={submitting}
-          aria-invalid={Boolean(errors.caption)}
-          placeholder="Tulis caption atau catatan publikasi..."
-          className={cn(
-            inputCls,
-            errors.caption && "border-destructive focus:border-destructive"
+        <Controller
+          control={control}
+          name="caption"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="fs-caption" className="text-xs font-semibold">
+                Caption Publikasi
+              </FieldLabel>
+              <Textarea
+                {...field}
+                id="fs-caption"
+                rows={3}
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Tulis caption atau catatan publikasi..."
+                className="min-h-20 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
           )}
-          {...register("caption")}
         />
-        <FieldError message={errors.caption?.message} />
-      </div>
 
-      <div>
-        <span className="text-xs font-semibold text-foreground">
-          Lampiran File Konten (Opsional)
-        </span>
-        <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-input bg-secondary px-3.5 py-2.5 text-xs text-muted-foreground hover:border-success">
-          <FileUp className="h-4 w-4 shrink-0 text-success" />
-          <span className="truncate">
-            {fileName || "Upload file konten (opsional)"}
-          </span>
+        <Field>
+          <FieldLabel htmlFor="fs-file" className="text-xs font-semibold">
+            Lampiran File Konten (Opsional)
+          </FieldLabel>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            nativeButton={false}
+            render={
+              <label
+                htmlFor="fs-file"
+                className="h-10 w-full cursor-pointer justify-start rounded-xl border-dashed bg-secondary px-3.5 text-xs font-normal text-muted-foreground hover:border-success"
+              />
+            }
+          >
+            <FileUp className="h-4 w-4 shrink-0 text-success" />
+            <span className="truncate">
+              {fileName || "Upload file konten (opsional)"}
+            </span>
+          </Button>
           <input
+            id="fs-file"
             type="file"
             disabled={submitting}
-            className="hidden"
+            className="sr-only"
             onChange={(e) =>
               setValue("fileName", e.target.files?.[0]?.name ?? "", {
                 shouldDirty: true,
               })
             }
           />
-        </label>
-      </div>
+        </Field>
 
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-full bg-success px-5 py-2 text-xs font-semibold text-success-foreground hover:opacity-90 cursor-pointer disabled:opacity-60"
-        >
-          {submitting ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          ) : (
-            <Send className="h-3.5 w-3.5" />
-          )}
-          <span>{submitting ? "Mengirim..." : "Kirim Konten"}</span>
-        </button>
-      </div>
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-9 cursor-pointer gap-1.5 rounded-full bg-success px-5 text-xs font-semibold text-success-foreground hover:bg-success/90"
+          >
+            {submitting ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Send className="h-3.5 w-3.5" />
+            )}
+            <span>{submitting ? "Mengirim..." : "Kirim Konten"}</span>
+          </Button>
+        </div>
+      </FieldGroup>
     </form>
   );
 }

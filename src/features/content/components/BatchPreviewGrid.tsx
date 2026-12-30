@@ -1,24 +1,28 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import type { FieldArrayWithId, FieldErrors, UseFormRegister } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import {
+  Controller,
+  type Control,
+  type FieldArrayWithId,
+} from "react-hook-form";
+import { Badge } from "@/components/ui/badge";
+import { Field, FieldError } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import type { User } from "@/types/genbi";
 import type { BatchGeneratorFormInput } from "../schemas/content.schema";
 
 interface BatchPreviewGridProps {
   fields: FieldArrayWithId<BatchGeneratorFormInput, "previewBuckets", "id">[];
-  register: UseFormRegister<BatchGeneratorFormInput>;
-  errors: FieldErrors<BatchGeneratorFormInput>;
+  control: Control<BatchGeneratorFormInput>;
   users: User[];
   anchorDivision: string;
 }
 
 export function BatchPreviewGrid({
   fields,
-  register,
-  errors,
+  control,
   users,
   anchorDivision,
 }: BatchPreviewGridProps) {
@@ -47,36 +51,42 @@ export function BatchPreviewGrid({
                   users.find((u) => u.id === id)?.divisionId === anchorDivision
               ).length
             : 0;
-        const nameError = errors.previewBuckets?.[idx]?.teamName?.message;
 
         return (
           <div
             key={bucket.id}
             className="rounded-2xl border border-border bg-secondary p-3"
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
-                <input
-                  aria-label={`Nama team ${idx + 1}`}
-                  aria-invalid={Boolean(nameError)}
-                  {...register(`previewBuckets.${idx}.teamName`)}
-                  className={cn(
-                    "w-full max-w-32 rounded-lg border border-transparent bg-transparent px-1.5 py-0.5 text-xs font-bold text-primary focus:border-input focus:bg-card focus:outline-none",
-                    nameError && "border-destructive"
+                <Controller
+                  control={control}
+                  name={`previewBuckets.${idx}.teamName`}
+                  render={({ field, fieldState }) => (
+                    <Field data-invalid={fieldState.invalid} className="gap-1">
+                      <Input
+                        {...field}
+                        aria-label={`Nama team ${idx + 1}`}
+                        aria-invalid={fieldState.invalid}
+                        className="h-7 max-w-36 rounded-lg border-transparent bg-transparent px-1.5 text-xs font-bold text-primary focus-visible:border-input focus-visible:bg-card"
+                      />
+                      {fieldState.invalid && (
+                        <FieldError errors={[fieldState.error]} />
+                      )}
+                    </Field>
                   )}
                 />
-                <FieldError message={nameError} />
               </div>
 
               <div className="flex shrink-0 items-center gap-1 text-[10px] font-semibold">
                 {anchorDivision !== "none" && (
-                  <span className="rounded-full bg-accent px-2 py-0.5 text-accent-foreground">
+                  <Badge variant="secondary" className="bg-accent text-accent-foreground">
                     {anchorCount} Anchor
-                  </span>
+                  </Badge>
                 )}
-                <span className="rounded-full bg-muted px-2 py-0.5 text-foreground">
+                <Badge variant="outline">
                   {bucket.memberIds.length} org
-                </span>
+                </Badge>
               </div>
             </div>
 

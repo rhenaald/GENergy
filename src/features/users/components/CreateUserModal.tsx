@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -12,9 +13,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { FieldError } from "@/components/ui/field-error";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -42,7 +47,6 @@ function CreateUserForm({
 }) {
   const createMutation = useCreateUserMutation();
   const {
-    register,
     control,
     handleSubmit,
     reset,
@@ -50,6 +54,8 @@ function CreateUserForm({
     formState: { errors },
   } = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       username: "",
       name: "",
@@ -81,151 +87,189 @@ function CreateUserForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup className="gap-3.5">
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="cu-npm" className="text-xs font-semibold">
-            NPM
-          </Label>
-          <Input
-            id="cu-npm"
-            disabled={submitting}
-            aria-invalid={Boolean(errors.username)}
-            placeholder="247006099"
-            className="h-9 rounded-xl"
-            {...register("username")}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Controller
+            control={control}
+            name="username"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="cu-npm" className="text-xs font-semibold">
+                  NPM
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="cu-npm"
+                  disabled={submitting}
+                  aria-invalid={fieldState.invalid}
+                  placeholder="247006099"
+                  className="h-9 rounded-xl bg-card"
+                />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
           />
-          <FieldError message={errors.username?.message} />
-        </div>
 
-        <div className="space-y-1">
-          <Label htmlFor="cu-divisi" className="text-xs font-semibold">
-            Divisi
-          </Label>
           <Controller
             control={control}
             name="divisionId"
-            render={({ field }) => (
-              <Select
-                disabled={submitting}
-                value={field.value}
-                onValueChange={(value) => field.onChange(value ?? "")}
-              >
-                <SelectTrigger
-                  id="cu-divisi"
-                  aria-invalid={Boolean(errors.divisionId)}
-                  className="h-9 w-full rounded-xl"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="cu-divisi" className="text-xs font-semibold">
+                  Divisi
+                </FieldLabel>
+                <Select
+                  disabled={submitting}
+                  value={field.value}
+                  onValueChange={(value) => {
+                    field.onChange(value ?? "");
+                    field.onBlur();
+                  }}
                 >
-                  <SelectValue placeholder="Pilih divisi">
-                    {(val: string | null) =>
-                      divisions.find((d) => d.id === val)?.name ?? "Pilih divisi"
-                    }
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  {divisions.map((d) => (
-                    <SelectItem key={d.id} value={d.id}>
-                      {d.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  <SelectTrigger
+                    id="cu-divisi"
+                    aria-invalid={fieldState.invalid}
+                    className="h-9 w-full rounded-xl bg-card"
+                  >
+                    <SelectValue placeholder="Pilih divisi">
+                      {(val: string | null) =>
+                        divisions.find((d) => d.id === val)?.name ?? "Pilih divisi"
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {divisions.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
             )}
           />
-          <FieldError message={errors.divisionId?.message} />
         </div>
-      </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="cu-name" className="text-xs font-semibold">
-          Nama Lengkap
-        </Label>
-        <Input
-          id="cu-name"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.name)}
-          placeholder="Contoh: Aulia Rahmawati"
-          className="h-9 rounded-xl"
-          {...register("name")}
+        <Controller
+          control={control}
+          name="name"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="cu-name" className="text-xs font-semibold">
+                Nama Lengkap
+              </FieldLabel>
+              <Input
+                {...field}
+                id="cu-name"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Contoh: Aulia Rahmawati"
+                className="h-9 rounded-xl bg-card"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
         />
-        <FieldError message={errors.name?.message} />
-      </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="cu-email" className="text-xs font-semibold">
-          Email
-        </Label>
-        <Input
-          id="cu-email"
-          type="email"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.email)}
-          placeholder="nama@unsil.ac.id"
-          className="h-9 rounded-xl"
-          {...register("email")}
+        <Controller
+          control={control}
+          name="email"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="cu-email" className="text-xs font-semibold">
+                Email
+              </FieldLabel>
+              <Input
+                {...field}
+                id="cu-email"
+                type="email"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="nama@unsil.ac.id"
+                className="h-9 rounded-xl bg-card"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
         />
-        <FieldError message={errors.email?.message} />
-      </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="cu-prodi" className="text-xs font-semibold">
-          Program Studi
-        </Label>
-        <Input
-          id="cu-prodi"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.prodi)}
-          placeholder="Informatika"
-          className="h-9 rounded-xl"
-          {...register("prodi")}
+        <Controller
+          control={control}
+          name="prodi"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="cu-prodi" className="text-xs font-semibold">
+                Program Studi
+              </FieldLabel>
+              <Input
+                {...field}
+                id="cu-prodi"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Informatika"
+                className="h-9 rounded-xl bg-card"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
         />
-        <FieldError message={errors.prodi?.message} />
-      </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="cu-pass" className="text-xs font-semibold">
-          Password Sementara
-        </Label>
-        <Input
-          id="cu-pass"
-          type="password"
-          disabled={submitting}
-          aria-invalid={Boolean(errors.temporaryPassword)}
-          placeholder="Minimal 8 karakter"
-          className="h-9 rounded-xl"
-          {...register("temporaryPassword")}
+        <Controller
+          control={control}
+          name="temporaryPassword"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="cu-pass" className="text-xs font-semibold">
+                Password Sementara
+              </FieldLabel>
+              <Input
+                {...field}
+                id="cu-pass"
+                type="password"
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Minimal 8 karakter"
+                className="h-9 rounded-xl bg-card"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
         />
-        <FieldError message={errors.temporaryPassword?.message} />
-      </div>
 
-      <DialogFooter className="pt-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={submitting}
-          onClick={onClose}
-          className="cursor-pointer rounded-full"
-        >
-          Batal
-        </Button>
-        <Button
-          type="submit"
-          disabled={submitting}
-          className="cursor-pointer rounded-full px-5"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>{submitting ? "Menyimpan..." : "Buat Akun"}</span>
-        </Button>
-      </DialogFooter>
+        <DialogFooter className="pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-9 cursor-pointer rounded-full px-5"
+          >
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>{submitting ? "Menyimpan..." : "Buat Akun"}</span>
+          </Button>
+        </DialogFooter>
+      </FieldGroup>
     </form>
   );
 }

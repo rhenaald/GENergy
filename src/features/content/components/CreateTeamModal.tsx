@@ -1,11 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import type { Division, User } from "@/types/genbi";
 import {
   useCreateTeamMutation,
@@ -26,9 +35,6 @@ interface CreateTeamModalProps {
   onCreate: (payload: CreateTeamPayload) => void;
 }
 
-const inputCls =
-  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
-
 function CreateTeamForm({
   users,
   divisions,
@@ -39,7 +45,6 @@ function CreateTeamForm({
   const createTeamMutation = useCreateTeamMutation(onCreate);
 
   const {
-    register,
     control,
     handleSubmit,
     reset,
@@ -47,6 +52,8 @@ function CreateTeamForm({
     formState: { errors },
   } = useForm<CreateTeamFormInput>({
     resolver: zodResolver(createTeamSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       teamName: "",
       pointsReward: 20,
@@ -87,171 +94,220 @@ function CreateTeamForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:col-span-6 lg:content-start">
-          <div>
-            <label
-              htmlFor="ct-name"
-              className="text-xs font-semibold text-foreground"
-            >
-              Nama Team
-            </label>
-            <input
-              id="ct-name"
-              disabled={submitting}
-              aria-invalid={Boolean(errors.teamName)}
-              placeholder="Contoh: Team Delta"
-              className={cn(
-                inputCls,
-                errors.teamName && "border-destructive focus:border-destructive"
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:col-span-6 lg:content-start">
+            <Controller
+              control={control}
+              name="teamName"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="ct-name" className="text-xs font-semibold">
+                    Nama Team
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="ct-name"
+                    disabled={submitting}
+                    aria-invalid={fieldState.invalid}
+                    placeholder="Contoh: Team Delta"
+                    className="h-10 rounded-xl bg-secondary text-sm"
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
               )}
-              {...register("teamName")}
             />
-            <FieldError message={errors.teamName?.message} />
-          </div>
 
-          <div>
-            <label
-              htmlFor="ct-points"
-              className="text-xs font-semibold text-foreground"
-            >
-              Poin Reward per Anggota
-            </label>
-            <input
-              id="ct-points"
-              type="number"
-              min={5}
-              max={50}
-              disabled={submitting}
-              aria-invalid={Boolean(errors.pointsReward)}
-              className={cn(
-                inputCls,
-                errors.pointsReward && "border-destructive focus:border-destructive"
+            <Controller
+              control={control}
+              name="pointsReward"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="ct-points" className="text-xs font-semibold">
+                    Poin Reward per Anggota
+                  </FieldLabel>
+                  <Input
+                    id="ct-points"
+                    type="number"
+                    min={5}
+                    max={50}
+                    disabled={submitting}
+                    aria-invalid={fieldState.invalid}
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    value={Number.isNaN(field.value) ? "" : field.value}
+                    onChange={(e) =>
+                      field.onChange(
+                        e.target.value === ""
+                          ? Number.NaN
+                          : e.target.valueAsNumber
+                      )
+                    }
+                    className="h-10 rounded-xl bg-secondary text-sm"
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
               )}
-              {...register("pointsReward", { valueAsNumber: true })}
             />
-            <FieldError message={errors.pointsReward?.message} />
-          </div>
 
-          <div className="sm:col-span-2">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="ct-theme"
-                className="text-xs font-semibold text-foreground"
-              >
-                Tema Konten
-              </label>
-              <span className="text-[11px] text-muted-foreground">
-                Opsional (bisa menyusul)
-              </span>
-            </div>
-            <input
-              id="ct-theme"
-              disabled={submitting}
-              placeholder="Kosongkan jika tema akan ditambahkan menyusul..."
-              className={inputCls}
-              {...register("theme")}
-            />
-            <FieldError message={errors.theme?.message} />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label
-              htmlFor="ct-desc"
-              className="text-xs font-semibold text-foreground"
-            >
-              Arahan / Deskripsi Tema (Opsional)
-            </label>
-            <textarea
-              id="ct-desc"
-              rows={2}
-              disabled={submitting}
-              placeholder="Jelaskan objektif konten dan pesan utama..."
-              className={inputCls}
-              {...register("description")}
-            />
-            <FieldError message={errors.description?.message} />
-          </div>
-
-          <div>
-            <label
-              htmlFor="ct-brief-dl"
-              className="text-xs font-semibold text-foreground"
-            >
-              Deadline Brief
-            </label>
-            <input
-              id="ct-brief-dl"
-              type="date"
-              disabled={submitting}
-              className={inputCls}
-              {...register("briefDeadline")}
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="ct-content-dl"
-              className="text-xs font-semibold text-foreground"
-            >
-              Deadline Konten Final
-            </label>
-            <input
-              id="ct-content-dl"
-              type="date"
-              disabled={submitting}
-              className={inputCls}
-              {...register("contentDeadline")}
-            />
-          </div>
-        </div>
-
-        <div className="lg:col-span-6">
-          <Controller
-            control={control}
-            name="memberIds"
-            render={({ field }) => (
-              <MemberPickerPanel
-                users={users}
-                divisions={divisions}
-                activeTeamByUser={activeTeamByUser}
-                selectedMembers={field.value}
-                onSelectedMembersChange={field.onChange}
+            <div className="sm:col-span-2">
+              <Controller
+                control={control}
+                name="theme"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <div className="flex items-center justify-between gap-2">
+                      <FieldLabel htmlFor="ct-theme" className="text-xs font-semibold">
+                        Tema Konten
+                      </FieldLabel>
+                      <FieldDescription className="text-[11px]">
+                        Opsional (bisa menyusul)
+                      </FieldDescription>
+                    </div>
+                    <Input
+                      {...field}
+                      id="ct-theme"
+                      disabled={submitting}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Kosongkan jika tema akan ditambahkan menyusul..."
+                      className="h-10 rounded-xl bg-secondary text-sm"
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
               />
-            )}
-          />
-          <FieldError message={errors.memberIds?.message} />
-        </div>
-      </div>
+            </div>
 
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover disabled:opacity-50 cursor-pointer"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>{submitting ? "Menyimpan..." : "Simpan Team"}</span>
-        </button>
-      </div>
+            <div className="sm:col-span-2">
+              <Controller
+                control={control}
+                name="description"
+                render={({ field, fieldState }) => (
+                  <Field data-invalid={fieldState.invalid}>
+                    <FieldLabel htmlFor="ct-desc" className="text-xs font-semibold">
+                      Arahan / Deskripsi Tema (Opsional)
+                    </FieldLabel>
+                    <Textarea
+                      {...field}
+                      id="ct-desc"
+                      rows={2}
+                      disabled={submitting}
+                      aria-invalid={fieldState.invalid}
+                      placeholder="Jelaskan objektif konten dan pesan utama..."
+                      className="rounded-xl bg-secondary text-sm"
+                    />
+                    {fieldState.invalid && (
+                      <FieldError errors={[fieldState.error]} />
+                    )}
+                  </Field>
+                )}
+              />
+            </div>
+
+            <Controller
+              control={control}
+              name="briefDeadline"
+              render={({ field }) => (
+                <Field>
+                  <FieldLabel htmlFor="ct-brief-dl" className="text-xs font-semibold">
+                    Deadline Brief
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="ct-brief-dl"
+                    type="date"
+                    disabled={submitting}
+                    className="h-10 rounded-xl bg-secondary text-sm"
+                  />
+                </Field>
+              )}
+            />
+
+            <Controller
+              control={control}
+              name="contentDeadline"
+              render={({ field }) => (
+                <Field>
+                  <FieldLabel htmlFor="ct-content-dl" className="text-xs font-semibold">
+                    Deadline Konten Final
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="ct-content-dl"
+                    type="date"
+                    disabled={submitting}
+                    className="h-10 rounded-xl bg-secondary text-sm"
+                  />
+                </Field>
+              )}
+            />
+          </div>
+
+          <div className="lg:col-span-6">
+            <Controller
+              control={control}
+              name="memberIds"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <MemberPickerPanel
+                    users={users}
+                    divisions={divisions}
+                    activeTeamByUser={activeTeamByUser}
+                    selectedMembers={field.value}
+                    onSelectedMembersChange={(next) => {
+                      field.onChange(next);
+                      field.onBlur();
+                    }}
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-9 cursor-pointer gap-1.5 rounded-full px-5 text-xs font-semibold"
+          >
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>{submitting ? "Menyimpan..." : "Simpan Team"}</span>
+          </Button>
+        </div>
+      </FieldGroup>
     </form>
   );
 }

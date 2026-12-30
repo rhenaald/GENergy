@@ -2,11 +2,19 @@
 
 import { useMemo } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { Controller, useForm } from "react-hook-form";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import type { Task, TaskSubmission, User } from "@/types/genbi";
 import { useGradeSubmissionMutation } from "../hooks/use-task-mutations";
 import {
@@ -40,13 +48,15 @@ function GradeSubmissionForm({
   );
 
   const {
-    register,
+    control,
     handleSubmit,
     reset,
     setError,
     formState: { errors },
   } = useForm<GradeSubmissionFormInput>({
     resolver: zodResolver(schema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       submissionId: submission.id,
       score:
@@ -74,79 +84,96 @@ function GradeSubmissionForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
+          >
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
+
+        <Controller
+          control={control}
+          name="score"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel htmlFor="grade-score" className="text-xs font-semibold">
+                Poin (Maks {task.maxPoints} pts)
+              </FieldLabel>
+              <Input
+                id="grade-score"
+                type="number"
+                min={0}
+                max={task.maxPoints}
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                name={field.name}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                value={Number.isNaN(field.value) ? "" : field.value}
+                onChange={(e) =>
+                  field.onChange(
+                    e.target.value === "" ? Number.NaN : e.target.valueAsNumber
+                  )
+                }
+                className="h-10 rounded-xl bg-secondary text-sm"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <Controller
+          control={control}
+          name="feedback"
+          render={({ field, fieldState }) => (
+            <Field data-invalid={fieldState.invalid}>
+              <FieldLabel
+                htmlFor="grade-feedback"
+                className="text-xs font-semibold"
+              >
+                Catatan Feedback
+              </FieldLabel>
+              <Textarea
+                {...field}
+                id="grade-feedback"
+                rows={2}
+                disabled={submitting}
+                aria-invalid={fieldState.invalid}
+                placeholder="Tuliskan catatan penilaian..."
+                className="rounded-xl bg-secondary text-xs"
+              />
+              {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+            </Field>
+          )}
+        />
+
+        <div className="flex gap-2 pt-1">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={submitting}
+            onClick={onClose}
+            className="h-10 cursor-pointer rounded-full px-5 text-xs font-semibold"
+          >
+            Batal
+          </Button>
+          <Button
+            type="submit"
+            disabled={submitting}
+            className="h-10 flex-1 cursor-pointer gap-1.5 rounded-full text-xs font-bold hover:bg-success"
+          >
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>{submitting ? "Menyimpan..." : "Simpan Nilai"}</span>
+          </Button>
         </div>
-      )}
-
-      <div>
-        <label
-          htmlFor="grade-score"
-          className="text-xs font-semibold text-foreground"
-        >
-          Poin (Maks {task.maxPoints} pts)
-        </label>
-        <input
-          id="grade-score"
-          type="number"
-          min={0}
-          max={task.maxPoints}
-          disabled={submitting}
-          aria-invalid={Boolean(errors.score)}
-          className={cn(
-            "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60",
-            errors.score && "border-destructive focus:border-destructive"
-          )}
-          {...register("score", { valueAsNumber: true })}
-        />
-        <FieldError message={errors.score?.message} />
-      </div>
-
-      <div>
-        <label
-          htmlFor="grade-feedback"
-          className="text-xs font-semibold text-foreground"
-        >
-          Catatan Feedback
-        </label>
-        <textarea
-          id="grade-feedback"
-          rows={2}
-          disabled={submitting}
-          aria-invalid={Boolean(errors.feedback)}
-          placeholder="Tuliskan catatan penilaian..."
-          className={cn(
-            "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-xs text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60",
-            errors.feedback && "border-destructive focus:border-destructive"
-          )}
-          {...register("feedback")}
-        />
-        <FieldError message={errors.feedback?.message} />
-      </div>
-
-      <div className="flex gap-2 pt-1">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-5 py-2.5 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-full bg-primary py-2.5 text-xs font-bold text-primary-foreground transition-colors hover:bg-success cursor-pointer disabled:opacity-60"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>{submitting ? "Menyimpan..." : "Simpan Nilai"}</span>
-        </button>
-      </div>
+      </FieldGroup>
     </form>
   );
 }

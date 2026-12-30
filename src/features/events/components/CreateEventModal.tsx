@@ -1,9 +1,17 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { FieldError } from "@/components/ui/field-error";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -12,7 +20,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import { cn } from "@/lib/utils";
+import { Textarea } from "@/components/ui/textarea";
 import type { Division, EventCategory } from "@/types/genbi";
 import {
   useCreateEventMutation,
@@ -38,9 +46,6 @@ interface CreateEventModalProps {
   onCreate: (payload: CreateEventPayload) => void;
 }
 
-const inputCls =
-  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
-
 function CreateEventForm({
   defaultCategory,
   defaultDivisionId,
@@ -51,14 +56,16 @@ function CreateEventForm({
   const createEventMutation = useCreateEventMutation(onCreate);
 
   const {
-    register,
     control,
     handleSubmit,
     reset,
     setError,
+    trigger,
     formState: { errors },
   } = useForm<CreateEventFormInput>({
     resolver: zodResolver(createEventSchema),
+    mode: "all",
+    reValidateMode: "onChange",
     defaultValues: {
       title: "",
       description: "",
@@ -96,223 +103,253 @@ function CreateEventForm({
   };
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
-      {errors.root?.server?.message && (
-        <div
-          role="alert"
-          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
-        >
-          {errors.root.server.message}
-        </div>
-      )}
-
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <label
-            htmlFor="ev-title"
-            className="text-xs font-semibold text-foreground"
+    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        {errors.root?.server?.message && (
+          <Alert
+            variant="destructive"
+            className="rounded-xl border-destructive/30 bg-destructive/10 px-3 py-2"
           >
-            Judul Event
-          </label>
-          <input
-            id="ev-title"
-            disabled={submitting}
-            aria-invalid={Boolean(errors.title)}
-            placeholder="Contoh: Seminar Nasional Ekonomi Syariah"
-            className={cn(
-              inputCls,
-              errors.title && "border-destructive focus:border-destructive"
-            )}
-            {...register("title")}
-          />
-          <FieldError message={errors.title?.message} />
-        </div>
+            <AlertCircle />
+            <AlertDescription className="text-xs font-medium">
+              {errors.root.server.message}
+            </AlertDescription>
+          </Alert>
+        )}
 
-        <div>
-          <label
-            htmlFor="ev-category"
-            className="text-xs font-semibold text-foreground"
-          >
-            Kategori Event
-          </label>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <Controller
+              control={control}
+              name="title"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="ev-title" className="text-xs font-semibold">
+                    Judul Event
+                  </FieldLabel>
+                  <Input
+                    {...field}
+                    id="ev-title"
+                    disabled={submitting}
+                    aria-invalid={fieldState.invalid}
+                    placeholder="Contoh: Seminar Nasional Ekonomi Syariah"
+                    className="h-10 rounded-xl bg-secondary text-sm"
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
+          </div>
+
           <Controller
             control={control}
             name="category"
-            render={({ field }) => (
-              <Select
-                disabled={submitting}
-                value={field.value}
-                onValueChange={(value) => field.onChange(value as EventCategory)}
-              >
-                <SelectTrigger
-                  id="ev-category"
-                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
-                >
-                  <SelectValue>
-                    {(val: string | null) =>
-                      val ? CATEGORY_LABELS[val as EventCategory] ?? val : "Pilih kategori"
-                    }
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="bidang">Bidang</SelectItem>
-                  <SelectItem value="genbi">GenBI (Umum Komisariat)</SelectItem>
-                  <SelectItem value="bi">BI (Bank Indonesia)</SelectItem>
-                </SelectContent>
-              </Select>
-            )}
-          />
-          <FieldError message={errors.category?.message} />
-        </div>
-
-        {category === "bidang" && (
-          <div>
-            <label
-              htmlFor="ev-division"
-              className="text-xs font-semibold text-foreground"
-            >
-              Pilih Bidang
-            </label>
-            <Controller
-              control={control}
-              name="divisionId"
-              render={({ field }) => (
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="ev-category" className="text-xs font-semibold">
+                  Kategori Event
+                </FieldLabel>
                 <Select
                   disabled={submitting}
-                  value={field.value ?? ""}
-                  onValueChange={(value) => field.onChange(value ?? "")}
+                  value={field.value}
+                  onValueChange={(value) => {
+                    field.onChange(value as EventCategory);
+                    field.onBlur();
+                    void trigger("divisionId");
+                  }}
                 >
                   <SelectTrigger
-                    id="ev-division"
-                    aria-invalid={Boolean(errors.divisionId)}
-                    className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
+                    id="ev-category"
+                    className="h-10 w-full rounded-xl bg-secondary text-sm"
                   >
-                    <SelectValue placeholder="Pilih bidang">
+                    <SelectValue>
                       {(val: string | null) =>
-                        divisions.find((d) => d.id === val)?.name ?? "Pilih bidang"
+                        val
+                          ? CATEGORY_LABELS[val as EventCategory] ?? val
+                          : "Pilih kategori"
                       }
                     </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    {divisions.map((d) => (
-                      <SelectItem key={d.id} value={d.id}>
-                        {d.name}
-                      </SelectItem>
-                    ))}
+                    <SelectItem value="bidang">Bidang</SelectItem>
+                    <SelectItem value="genbi">GenBI (Umum Komisariat)</SelectItem>
+                    <SelectItem value="bi">BI (Bank Indonesia)</SelectItem>
                   </SelectContent>
                 </Select>
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
+
+          {category === "bidang" && (
+            <Controller
+              control={control}
+              name="divisionId"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="ev-division" className="text-xs font-semibold">
+                    Pilih Bidang
+                  </FieldLabel>
+                  <Select
+                    disabled={submitting}
+                    value={field.value ?? ""}
+                    onValueChange={(value) => {
+                      field.onChange(value ?? "");
+                      field.onBlur();
+                    }}
+                  >
+                    <SelectTrigger
+                      id="ev-division"
+                      aria-invalid={fieldState.invalid}
+                      className="h-10 w-full rounded-xl bg-secondary text-sm"
+                    >
+                      <SelectValue placeholder="Pilih bidang">
+                        {(val: string | null) =>
+                          divisions.find((d) => d.id === val)?.name ??
+                          "Pilih bidang"
+                        }
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {divisions.map((d) => (
+                        <SelectItem key={d.id} value={d.id}>
+                          {d.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
               )}
             />
-            <FieldError message={errors.divisionId?.message} />
+          )}
+
+          <Controller
+            control={control}
+            name="eventDate"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="ev-date" className="text-xs font-semibold">
+                  Tanggal &amp; Waktu
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="ev-date"
+                  type="datetime-local"
+                  disabled={submitting}
+                  aria-invalid={fieldState.invalid}
+                  className="h-10 rounded-xl bg-secondary text-sm"
+                />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="location"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="ev-location" className="text-xs font-semibold">
+                  Lokasi / Platform
+                </FieldLabel>
+                <Input
+                  {...field}
+                  id="ev-location"
+                  disabled={submitting}
+                  aria-invalid={fieldState.invalid}
+                  placeholder="Gedung Mandala Unsil / Zoom"
+                  className="h-10 rounded-xl bg-secondary text-sm"
+                />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
+
+          <Controller
+            control={control}
+            name="pointsReward"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <FieldLabel htmlFor="ev-points" className="text-xs font-semibold">
+                  Poin Kehadiran
+                </FieldLabel>
+                <Input
+                  id="ev-points"
+                  type="number"
+                  min={1}
+                  max={50}
+                  disabled={submitting}
+                  aria-invalid={fieldState.invalid}
+                  name={field.name}
+                  ref={field.ref}
+                  onBlur={field.onBlur}
+                  value={Number.isNaN(field.value) ? "" : field.value}
+                  onChange={(e) =>
+                    field.onChange(
+                      e.target.value === "" ? Number.NaN : e.target.valueAsNumber
+                    )
+                  }
+                  className="h-10 rounded-xl bg-secondary text-sm"
+                />
+                {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
+              </Field>
+            )}
+          />
+
+          <div className="sm:col-span-2">
+            <Controller
+              control={control}
+              name="description"
+              render={({ field, fieldState }) => (
+                <Field data-invalid={fieldState.invalid}>
+                  <FieldLabel htmlFor="ev-desc" className="text-xs font-semibold">
+                    Deskripsi Singkat
+                  </FieldLabel>
+                  <Textarea
+                    {...field}
+                    id="ev-desc"
+                    rows={2}
+                    disabled={submitting}
+                    aria-invalid={fieldState.invalid}
+                    placeholder="Informasi agenda, dresscode, atau ketentuan absensi..."
+                    className="rounded-xl bg-secondary text-sm"
+                  />
+                  {fieldState.invalid && (
+                    <FieldError errors={[fieldState.error]} />
+                  )}
+                </Field>
+              )}
+            />
           </div>
-        )}
-
-        <div>
-          <label
-            htmlFor="ev-date"
-            className="text-xs font-semibold text-foreground"
-          >
-            Tanggal &amp; Waktu
-          </label>
-          <input
-            id="ev-date"
-            type="datetime-local"
-            disabled={submitting}
-            aria-invalid={Boolean(errors.eventDate)}
-            className={cn(
-              inputCls,
-              errors.eventDate && "border-destructive focus:border-destructive"
-            )}
-            {...register("eventDate")}
-          />
-          <FieldError message={errors.eventDate?.message} />
         </div>
 
-        <div>
-          <label
-            htmlFor="ev-location"
-            className="text-xs font-semibold text-foreground"
-          >
-            Lokasi / Platform
-          </label>
-          <input
-            id="ev-location"
+        <div className="flex justify-end gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
             disabled={submitting}
-            aria-invalid={Boolean(errors.location)}
-            placeholder="Gedung Mandala Unsil / Zoom"
-            className={cn(
-              inputCls,
-              errors.location && "border-destructive focus:border-destructive"
-            )}
-            {...register("location")}
-          />
-          <FieldError message={errors.location?.message} />
-        </div>
-
-        <div>
-          <label
-            htmlFor="ev-points"
-            className="text-xs font-semibold text-foreground"
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-full px-4 text-xs font-semibold"
           >
-            Poin Kehadiran
-          </label>
-          <input
-            id="ev-points"
-            type="number"
-            min={1}
-            max={50}
+            Batal
+          </Button>
+          <Button
+            type="submit"
             disabled={submitting}
-            aria-invalid={Boolean(errors.pointsReward)}
-            className={cn(
-              inputCls,
-              errors.pointsReward && "border-destructive focus:border-destructive"
-            )}
-            {...register("pointsReward", { valueAsNumber: true })}
-          />
-          <FieldError message={errors.pointsReward?.message} />
-        </div>
-
-        <div className="sm:col-span-2">
-          <label
-            htmlFor="ev-desc"
-            className="text-xs font-semibold text-foreground"
+            className="h-9 cursor-pointer gap-1.5 rounded-full px-5 text-xs font-bold"
           >
-            Deskripsi Singkat
-          </label>
-          <textarea
-            id="ev-desc"
-            rows={2}
-            disabled={submitting}
-            aria-invalid={Boolean(errors.description)}
-            placeholder="Informasi agenda, dresscode, atau ketentuan absensi..."
-            className={cn(
-              inputCls,
-              errors.description && "border-destructive focus:border-destructive"
-            )}
-            {...register("description")}
-          />
-          <FieldError message={errors.description?.message} />
+            {submitting && <Loader2 className="size-3.5 animate-spin" />}
+            <span>
+              {submitting ? "Mempublikasikan..." : "Publikasikan Event"}
+            </span>
+          </Button>
         </div>
-      </div>
-
-      <div className="flex justify-end gap-2 pt-2">
-        <button
-          type="button"
-          disabled={submitting}
-          onClick={onClose}
-          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
-        >
-          Batal
-        </button>
-        <button
-          type="submit"
-          disabled={submitting}
-          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-60"
-        >
-          {submitting && <Loader2 className="size-3.5 animate-spin" />}
-          <span>{submitting ? "Mempublikasikan..." : "Publikasikan Event"}</span>
-        </button>
-      </div>
+      </FieldGroup>
     </form>
   );
 }
