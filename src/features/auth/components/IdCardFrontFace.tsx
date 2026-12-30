@@ -61,6 +61,7 @@ export function IdCardFrontFace({
           alt="GenBIers"
           fill
           sizes="270px"
+          loading="eager"
           className="object-cover object-top"
         />
         <div className="absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-slate-950/80 via-slate-950/30 to-transparent px-2.5 pb-2 pt-5">
