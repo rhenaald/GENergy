@@ -157,14 +157,14 @@ body {
   --chart-4: oklch(0.585 0.204 277.1);              /* #6366F1 (Bidang) */
   --chart-5: oklch(0.769 0.165 70.1);               /* #F59E0B (Warning / Prestasi) */
 
-  /* Sidebar */
-  --sidebar: oklch(1.000 0.000 0 / 80%);            /* bg-white/80 */
+  /* Sidebar (inset rail framing the #FAFAF8 workspace) */
+  --sidebar: oklch(0.958 0.008 255.5);              /* subtle slate mist */
   --sidebar-foreground: oklch(0.208 0.040 265.8);   /* #0F172A */
   --sidebar-primary: oklch(0.359 0.157 261.2);      /* #00338D */
   --sidebar-primary-foreground: oklch(1.000 0.000 0);
-  --sidebar-accent: oklch(0.970 0.014 254.6);       /* #EFF6FF */
-  --sidebar-accent-foreground: oklch(0.359 0.157 261.2);
-  --sidebar-border: oklch(0.929 0.013 255.5 / 70%);
+  --sidebar-accent: oklch(0.928 0.018 255.5);       /* crisp hover on mist rail */
+  --sidebar-accent-foreground: oklch(0.268 0.095 261.2);
+  --sidebar-border: oklch(0.900 0.014 255.5);
   --sidebar-ring: oklch(0.359 0.157 261.2);
 }
 

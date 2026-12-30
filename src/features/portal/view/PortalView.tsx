@@ -1,10 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
-import { DesktopSidebar, MobileBottomNav } from "@/components/layout";
+import {
+  DesktopSidebar,
+  MobileBottomNav,
+  PortalInsetHeader,
+} from "@/components/layout";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { CommandPalette } from "@/components/ui/skiper";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { useGenbi } from "@/context/GenbiContext";
 import { ContentView } from "@/features/content";
 import { DashboardView } from "@/features/dashboard";
@@ -14,7 +20,6 @@ import { RaporView } from "@/features/rapor";
 import { TasksView } from "@/features/tasks";
 import { canMonitorMembers } from "@/lib/utils";
 import type { MainTab } from "@/types/shared";
-import { PortalHeader } from "../components/PortalHeader";
 import { PORTAL_NAV_GROUPS, PORTAL_NAV_ITEMS } from "../data/portal-nav.data";
 import { buildPortalCommandItems } from "../utils/portal-commands.utils";
 
@@ -80,8 +85,14 @@ export function PortalView() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAF8] text-[#0F172A]">
-      <div className="flex min-h-screen">
+    <TooltipProvider>
+      <SidebarProvider
+        style={
+          {
+            "--sidebar-width-icon": "3.5rem",
+          } as CSSProperties
+        }
+      >
         <DesktopSidebar
           navGroups={PORTAL_NAV_GROUPS}
           visibleNavItems={visibleNavItems}
@@ -89,17 +100,19 @@ export function PortalView() {
           currentUser={currentUser}
           divisionName={currentDivision?.name}
           onNavigate={setActiveTab}
+          onOpenSearch={() => setCmdOpen(true)}
           onSwitchRoleDemo={switchRoleDemo}
           onLogout={handleLogout}
         />
 
-        <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-10">
-          <PortalHeader
+        <SidebarInset className="min-w-0 pb-24 md:pb-10">
+          <PortalInsetHeader
             activeNav={activeNav}
             onOpenSearch={() => setCmdOpen(true)}
+            onNavigateHome={() => setActiveTab("dashboard")}
           />
 
-          <main className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 md:px-8 md:pt-6">
+          <div className="mx-auto w-full max-w-6xl px-4 pt-4 sm:px-6 md:px-8 md:pt-6">
             <AnimatePresence mode="wait">
               <motion.div
                 key={activeTab}
@@ -121,17 +134,17 @@ export function PortalView() {
                 {activeTab === "monitoring" && canMonitor && <MonitoringView />}
               </motion.div>
             </AnimatePresence>
-          </main>
-        </div>
-      </div>
+          </div>
+        </SidebarInset>
 
-      <MobileBottomNav activeTab={activeTab} onNavigate={setActiveTab} />
+        <MobileBottomNav activeTab={activeTab} onNavigate={setActiveTab} />
 
-      <CommandPalette
-        open={cmdOpen}
-        onClose={() => setCmdOpen(false)}
-        items={commandItems}
-      />
-    </div>
+        <CommandPalette
+          open={cmdOpen}
+          onClose={() => setCmdOpen(false)}
+          items={commandItems}
+        />
+      </SidebarProvider>
+    </TooltipProvider>
   );
 }
