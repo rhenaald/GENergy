@@ -18,29 +18,21 @@ import { EventsView } from "@/features/events";
 import { MonitoringView } from "@/features/monitoring";
 import { RaporView } from "@/features/rapor";
 import { TasksView } from "@/features/tasks";
-import { canMonitorMembers } from "@/lib/utils";
-import type { MainTab } from "@/types/shared";
+import { authClient } from "@/lib/auth-client";
+import { canMonitorMembers, isSuperUser } from "@/lib/permissions";
+import type { MainTab, SessionUserDTO } from "@/types/shared";
 import { PORTAL_NAV_GROUPS, PORTAL_NAV_ITEMS } from "../data/portal-nav.data";
 import { buildPortalCommandItems } from "../utils/portal-commands.utils";
 
-export function PortalView() {
+interface PortalViewProps {
+  sessionUser: SessionUserDTO;
+}
+
+export function PortalView({ sessionUser }: PortalViewProps) {
   const router = useRouter();
-  const {
-    state,
-    currentUser,
-    isAuthenticated,
-    isHydrated,
-    switchRoleDemo,
-    logout,
-  } = useGenbi();
+  const { state, currentUser, isHydrated } = useGenbi();
   const [activeTab, setActiveTab] = useState<MainTab>("dashboard");
   const [cmdOpen, setCmdOpen] = useState(false);
-
-  useEffect(() => {
-    if (isHydrated && !isAuthenticated) {
-      router.replace("/login");
-    }
-  }, [isHydrated, isAuthenticated, router]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -53,7 +45,7 @@ export function PortalView() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  if (!isHydrated || !isAuthenticated) {
+  if (!isHydrated) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-medium text-slate-500">
         Memuat portal GENergy...
@@ -61,15 +53,14 @@ export function PortalView() {
     );
   }
 
-  const canMonitor = canMonitorMembers(currentUser);
+  const canMonitor = canMonitorMembers(sessionUser.activeRoles);
+  const superUser = isSuperUser(sessionUser.activeRoles);
+
   const visibleNavItems = PORTAL_NAV_ITEMS.filter(
     (n) => n.id !== "monitoring" || canMonitor
   );
   const activeNav =
     visibleNavItems.find((n) => n.id === activeTab) ?? visibleNavItems[0];
-  const currentDivision = state.divisions.find(
-    (d) => d.id === currentUser.divisionId
-  );
 
   const commandItems = buildPortalCommandItems({
     navItems: visibleNavItems,
@@ -79,9 +70,10 @@ export function PortalView() {
     onNavigate: setActiveTab,
   });
 
-  const handleLogout = () => {
-    logout();
-    router.push("/login");
+  const handleLogout = async () => {
+    await authClient.signOut();
+    router.replace("/login");
+    router.refresh();
   };
 
   return (
@@ -97,11 +89,15 @@ export function PortalView() {
           navGroups={PORTAL_NAV_GROUPS}
           visibleNavItems={visibleNavItems}
           activeTab={activeTab}
-          currentUser={currentUser}
-          divisionName={currentDivision?.name}
+          user={{
+            fullName: sessionUser.name,
+            avatarInitials: sessionUser.avatarInitials,
+            nim: sessionUser.username,
+            divisionName: sessionUser.divisionName,
+          }}
+          isSuperUser={superUser}
           onNavigate={setActiveTab}
           onOpenSearch={() => setCmdOpen(true)}
-          onSwitchRoleDemo={switchRoleDemo}
           onLogout={handleLogout}
         />
 
@@ -137,7 +133,13 @@ export function PortalView() {
           </div>
         </SidebarInset>
 
-        <MobileBottomNav activeTab={activeTab} onNavigate={setActiveTab} />
+        <MobileBottomNav
+          activeTab={activeTab}
+          canMonitor={canMonitor}
+          isSuperUser={superUser}
+          onNavigate={setActiveTab}
+          onLogout={handleLogout}
+        />
 
         <CommandPalette
           open={cmdOpen}

@@ -1,7 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronsUpDown, Home, LogOut, Shield } from "lucide-react";
+import {
+  ChevronsUpDown,
+  History,
+  Home,
+  LogOut,
+  Settings,
+  Users,
+} from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -9,8 +16,6 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -21,29 +26,27 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
-import type { Role, User } from "@/types/genbi";
 
-const ROLE_OPTIONS: { value: Role; label: string }[] = [
-  { value: "anggota", label: "Anggota" },
-  { value: "admin", label: "Admin / Kabid" },
-  { value: "super_user", label: "Super User" },
-];
+export interface SidebarUserInfo {
+  fullName: string;
+  avatarInitials: string;
+  nim: string;
+  divisionName?: string | null;
+}
 
 interface SidebarNavUserProps {
-  currentUser: User;
-  divisionName?: string;
-  onSwitchRoleDemo: (role: Role) => void;
+  user: SidebarUserInfo;
+  isSuperUser: boolean;
   onLogout: () => void;
 }
 
 export function SidebarNavUser({
-  currentUser,
-  divisionName,
-  onSwitchRoleDemo,
+  user,
+  isSuperUser,
   onLogout,
 }: SidebarNavUserProps) {
   const { isMobile } = useSidebar();
-  const secondaryLabel = divisionName ?? "Umum";
+  const secondaryLabel = user.divisionName ?? "Umum";
 
   return (
     <SidebarFooter>
@@ -60,12 +63,12 @@ export function SidebarNavUser({
             >
               <Avatar className="size-8 rounded-lg after:rounded-lg group-data-[collapsible=icon]:size-9">
                 <AvatarFallback className="rounded-lg bg-sidebar-primary text-[11px] font-bold text-sidebar-primary-foreground">
-                  {currentUser.avatarInitials}
+                  {user.avatarInitials}
                 </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left leading-tight group-data-[collapsible=icon]:hidden">
                 <span className="truncate text-xs font-semibold text-sidebar-foreground">
-                  {currentUser.fullName}
+                  {user.fullName}
                 </span>
                 <span className="truncate text-[11px] text-muted-foreground">
                   {secondaryLabel}
@@ -85,15 +88,15 @@ export function SidebarNavUser({
                   <div className="flex items-center gap-2.5 text-left">
                     <Avatar className="size-8 rounded-lg after:rounded-lg">
                       <AvatarFallback className="rounded-lg bg-sidebar-primary text-[11px] font-bold text-sidebar-primary-foreground">
-                        {currentUser.avatarInitials}
+                        {user.avatarInitials}
                       </AvatarFallback>
                     </Avatar>
                     <div className="grid flex-1 leading-tight">
                       <span className="truncate text-xs font-semibold text-foreground">
-                        {currentUser.fullName}
+                        {user.fullName}
                       </span>
                       <span className="truncate text-[11px] text-muted-foreground">
-                        {secondaryLabel} · {currentUser.nim}
+                        {secondaryLabel} · {user.nim}
                       </span>
                     </div>
                   </div>
@@ -103,29 +106,33 @@ export function SidebarNavUser({
               <DropdownMenuSeparator />
 
               <DropdownMenuGroup>
-                <DropdownMenuLabel className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                  <Shield className="size-3.5" />
-                  <span>Ganti role (demo)</span>
-                </DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={currentUser.role}
-                  onValueChange={(value) => onSwitchRoleDemo(value as Role)}
+                <DropdownMenuItem
+                  render={<Link href="/settings" />}
+                  className="cursor-pointer"
                 >
-                  {ROLE_OPTIONS.map((option) => (
-                    <DropdownMenuRadioItem
-                      key={option.value}
-                      value={option.value}
+                  <Settings className="size-4" />
+                  <span>Pengaturan &amp; Password</span>
+                </DropdownMenuItem>
+
+                {isSuperUser && (
+                  <>
+                    <DropdownMenuItem
+                      render={<Link href="/users" />}
                       className="cursor-pointer"
                     >
-                      {option.label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuGroup>
+                      <Users className="size-4" />
+                      <span>Manajemen Akun</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      render={<Link href="/audit" />}
+                      className="cursor-pointer"
+                    >
+                      <History className="size-4" />
+                      <span>Audit Log</span>
+                    </DropdownMenuItem>
+                  </>
+                )}
 
-              <DropdownMenuSeparator />
-
-              <DropdownMenuGroup>
                 <DropdownMenuItem
                   render={<Link href="/" />}
                   className="cursor-pointer"

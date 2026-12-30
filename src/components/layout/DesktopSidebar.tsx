@@ -1,22 +1,20 @@
 "use client";
 
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
-import type { Role, User } from "@/types/genbi";
 import type { MainTab, NavGroup, NavItem } from "@/types/shared";
 import { SidebarBrandHeader } from "./sidebar/SidebarBrandHeader";
 import { SidebarNavMain } from "./sidebar/SidebarNavMain";
 import { SidebarNavSecondary } from "./sidebar/SidebarNavSecondary";
-import { SidebarNavUser } from "./sidebar/SidebarNavUser";
+import { SidebarNavUser, type SidebarUserInfo } from "./sidebar/SidebarNavUser";
 
 export interface DesktopSidebarProps {
   navGroups: NavGroup[];
   visibleNavItems: NavItem[];
   activeTab: MainTab;
-  currentUser: User;
-  divisionName?: string;
+  user: SidebarUserInfo;
+  isSuperUser: boolean;
   onNavigate: (tab: MainTab) => void;
   onOpenSearch: () => void;
-  onSwitchRoleDemo: (role: Role) => void;
   onLogout: () => void;
 }
 
@@ -24,11 +22,10 @@ export function DesktopSidebar({
   navGroups,
   visibleNavItems,
   activeTab,
-  currentUser,
-  divisionName,
+  user,
+  isSuperUser,
   onNavigate,
   onOpenSearch,
-  onSwitchRoleDemo,
   onLogout,
 }: DesktopSidebarProps) {
   return (
@@ -44,9 +41,8 @@ export function DesktopSidebar({
         <SidebarNavSecondary onOpenSearch={onOpenSearch} />
       </SidebarContent>
       <SidebarNavUser
-        currentUser={currentUser}
-        divisionName={divisionName}
-        onSwitchRoleDemo={onSwitchRoleDemo}
+        user={user}
+        isSuperUser={isSuperUser}
         onLogout={onLogout}
       />
     </Sidebar>

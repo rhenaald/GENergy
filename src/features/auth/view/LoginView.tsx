@@ -1,36 +1,66 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { useGenbi } from "@/context/GenbiContext";
+import { authClient } from "@/lib/auth-client";
 import { InteractiveIdCard } from "../components/InteractiveIdCard";
 import { LoginForm } from "../components/LoginForm";
 import { LoginHeader } from "../components/LoginHeader";
-import { resolveIdCardIdentity } from "../utils/id-card.utils";
+import { DEFAULT_ID_CARD_IDENTITY } from "../data/id-card.data";
+import { loginSchema } from "../schemas/auth.schema";
 
 export function LoginView() {
   const router = useRouter();
-  const { state, login } = useGenbi();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  const cardIdentity = useMemo(
-    () => resolveIdCardIdentity(identifier, state.users, state.divisions),
-    [identifier, state.users, state.divisions]
-  );
-
-  const handleLogin = (e: FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
-    const res = login(identifier, password);
-    if (!res.ok) {
-      setError(res.error ?? "Gagal masuk.");
+
+    const parsed = loginSchema.safeParse({
+      username: identifier,
+      password,
+    });
+
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "NPM atau password salah.");
       return;
     }
-    router.push("/portal");
+
+    setIsSubmitting(true);
+    try {
+      const result = await authClient.signIn.username({
+        username: parsed.data.username.toLowerCase(),
+        password: parsed.data.password,
+      });
+
+      if (result.error) {
+        if (result.error.status === 429) {
+          setError(
+            "Terlalu banyak percobaan login. Silakan tunggu 1 menit lalu coba lagi."
+          );
+          return;
+        }
+        if (result.error.status && result.error.status >= 500) {
+          setError("Terjadi kesalahan pada server. Silakan coba lagi.");
+          return;
+        }
+        setError("NPM atau password salah.");
+        return;
+      }
+
+      router.replace("/portal");
+      router.refresh();
+    } catch {
+      setError("Tidak dapat terhubung ke server. Silakan coba lagi.");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -38,13 +68,14 @@ export function LoginView() {
       <LoginHeader />
 
       <main className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 pb-14 pt-2 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:pt-0">
+        {/* Before authentication, ID Card always renders generic placeholder to prevent user enumeration */}
         <div className="flex justify-center lg:col-span-6">
           <InteractiveIdCard
-            fullName={cardIdentity.fullName}
-            nim={cardIdentity.nim}
-            divisionName={cardIdentity.divisionName}
-            roleLabel={cardIdentity.roleLabel}
-            prodi={cardIdentity.prodi}
+            fullName={DEFAULT_ID_CARD_IDENTITY.fullName}
+            nim={DEFAULT_ID_CARD_IDENTITY.nim}
+            divisionName={DEFAULT_ID_CARD_IDENTITY.divisionName}
+            roleLabel={DEFAULT_ID_CARD_IDENTITY.roleLabel}
+            prodi={DEFAULT_ID_CARD_IDENTITY.prodi}
           />
         </div>
 
@@ -52,6 +83,7 @@ export function LoginView() {
           identifier={identifier}
           password={password}
           showPassword={showPassword}
+          isSubmitting={isSubmitting}
           error={error}
           onIdentifierChange={setIdentifier}
           onPasswordChange={setPassword}
