@@ -1,10 +1,9 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState } from "react";
 import { Film, Plus, Sparkles } from "lucide-react";
 import { useGenbi } from "@/context/GenbiContext";
 import { canManageContent, canViewContentProject } from "@/lib/utils";
-import type { ContentProject } from "@/types/genbi";
 import { BatchGeneratorModal } from "../components/BatchGeneratorModal";
 import { BriefModal } from "../components/BriefModal";
 import { ContentFilterTabs } from "../components/ContentFilterTabs";
@@ -13,7 +12,11 @@ import { CreateTeamModal } from "../components/CreateTeamModal";
 import { FinalSubmitModal } from "../components/FinalSubmitModal";
 import { ReviewBriefModal } from "../components/ReviewBriefModal";
 import { ThemeDeadlineModal } from "../components/ThemeDeadlineModal";
-import type { BatchBucket, ContentFilter } from "../types/content.types";
+import type { ContentFilter } from "../types/content.types";
+
+type ActiveProjectModal =
+  | { type: "theme" | "brief" | "review" | "final"; projectId: string }
+  | null;
 
 export function ContentView() {
   const {
@@ -32,29 +35,7 @@ export function ContentView() {
   const [filter, setFilter] = useState<ContentFilter>("all");
   const [showCreate, setShowCreate] = useState(false);
   const [showBatch, setShowBatch] = useState(false);
-  const [pointsReward, setPointsReward] = useState(20);
-  const [pickerNotice, setPickerNotice] = useState<string | null>(null);
-  const [batchPreview, setBatchPreview] = useState<BatchBucket[]>([]);
-
-  const [openThemeId, setOpenThemeId] = useState<string | null>(null);
-  const [editThemeText, setEditThemeText] = useState("");
-  const [editThemeDesc, setEditThemeDesc] = useState("");
-  const [editBriefDeadline, setEditBriefDeadline] = useState("");
-  const [editContentDeadline, setEditContentDeadline] = useState("");
-
-  const [openBriefId, setOpenBriefId] = useState<string | null>(null);
-  const [briefSummary, setBriefSummary] = useState("");
-  const [briefPlatform, setBriefPlatform] = useState("Instagram Reels & Carousel");
-  const [briefRef, setBriefRef] = useState("");
-  const [briefFile, setBriefFile] = useState("");
-
-  const [openReviewId, setOpenReviewId] = useState<string | null>(null);
-  const [reviewFeedback, setReviewFeedback] = useState("");
-
-  const [openContentId, setOpenContentId] = useState<string | null>(null);
-  const [contentLink, setContentLink] = useState("");
-  const [contentCaption, setContentCaption] = useState("");
-  const [contentFile, setContentFile] = useState("");
+  const [activeModal, setActiveModal] = useState<ActiveProjectModal>(null);
 
   const visibleProjects = state.contentProjects.filter((cp) =>
     canViewContentProject(cp, currentUser)
@@ -79,92 +60,11 @@ export function ContentView() {
     return map;
   }, [state.contentProjects]);
 
-  const activeThemeProject =
-    state.contentProjects.find((cp) => cp.id === openThemeId) ?? null;
-  const activeBriefProject =
-    state.contentProjects.find((cp) => cp.id === openBriefId) ?? null;
-  const activeReviewProject =
-    state.contentProjects.find((cp) => cp.id === openReviewId) ?? null;
-  const activeContentProject =
-    state.contentProjects.find((cp) => cp.id === openContentId) ?? null;
+  const activeProject = activeModal
+    ? state.contentProjects.find((cp) => cp.id === activeModal.projectId) ?? null
+    : null;
 
-  const handleOpenEditTheme = (cp: ContentProject) => {
-    setOpenThemeId(cp.id);
-    setEditThemeText(cp.theme ?? "");
-    setEditThemeDesc(cp.description ?? "");
-    setEditBriefDeadline(cp.briefDeadline ? cp.briefDeadline.slice(0, 10) : "");
-    setEditContentDeadline(
-      cp.contentDeadline ? cp.contentDeadline.slice(0, 10) : ""
-    );
-  };
-
-  const handleOpenBrief = (cp: ContentProject) => {
-    setOpenBriefId(cp.id);
-    setBriefSummary(cp.brief?.summary ?? "");
-    setBriefPlatform(cp.brief?.targetPlatform ?? "Instagram Reels & Carousel");
-    setBriefRef(cp.brief?.refLink ?? "");
-    setBriefFile(cp.brief?.fileName ?? "");
-  };
-
-  const handleOpenReview = (cp: ContentProject) => {
-    setOpenReviewId(cp.id);
-    setReviewFeedback(
-      "Brief disetujui! Silakan lanjutkan ke tahap produksi konten."
-    );
-  };
-
-  const handleOpenFinalSubmit = (cp: ContentProject) => {
-    setOpenContentId(cp.id);
-    setContentLink("");
-    setContentCaption("");
-    setContentFile("");
-  };
-
-  const handleUpdateTheme = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!activeThemeProject) return;
-    updateContentTheme(
-      activeThemeProject.id,
-      editThemeText.trim(),
-      editThemeDesc.trim(),
-      editBriefDeadline
-        ? new Date(editBriefDeadline).toISOString()
-        : undefined,
-      editContentDeadline
-        ? new Date(editContentDeadline).toISOString()
-        : undefined
-    );
-    setOpenThemeId(null);
-  };
-
-  const handleBriefSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!activeBriefProject || !briefSummary.trim()) return;
-    submitContentBrief(activeBriefProject.id, {
-      summary: briefSummary,
-      targetPlatform: briefPlatform,
-      refLink: briefRef || undefined,
-      fileName: briefFile || undefined,
-    });
-    setOpenBriefId(null);
-    setBriefSummary("");
-    setBriefRef("");
-    setBriefFile("");
-  };
-
-  const handleFinalSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!activeContentProject || !contentLink.trim()) return;
-    submitFinalContent(activeContentProject.id, {
-      contentLink,
-      caption: contentCaption,
-      fileName: contentFile || undefined,
-    });
-    setOpenContentId(null);
-    setContentLink("");
-    setContentCaption("");
-    setContentFile("");
-  };
+  const closeModal = () => setActiveModal(null);
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -184,10 +84,7 @@ export function ContentView() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setBatchPreview([]);
-                setShowBatch(true);
-              }}
+              onClick={() => setShowBatch(true)}
               className="inline-flex w-fit items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#00338D] hover:text-[#00338D] cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#00338D]" />
@@ -195,10 +92,7 @@ export function ContentView() {
             </button>
             <button
               type="button"
-              onClick={() => {
-                setPickerNotice(null);
-                setShowCreate(true);
-              }}
+              onClick={() => setShowCreate(true)}
               className="inline-flex w-fit items-center gap-2 rounded-full bg-[#00338D] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#00266B] cursor-pointer"
             >
               <Plus className="h-4 w-4" />
@@ -238,10 +132,18 @@ export function ContentView() {
               members={state.users.filter((u) => cp.memberIds.includes(u.id))}
               currentUserId={currentUser.id}
               isManager={isManager}
-              onEditTheme={handleOpenEditTheme}
-              onOpenBrief={handleOpenBrief}
-              onOpenReview={handleOpenReview}
-              onOpenFinalSubmit={handleOpenFinalSubmit}
+              onEditTheme={(project) =>
+                setActiveModal({ type: "theme", projectId: project.id })
+              }
+              onOpenBrief={(project) =>
+                setActiveModal({ type: "brief", projectId: project.id })
+              }
+              onOpenReview={(project) =>
+                setActiveModal({ type: "review", projectId: project.id })
+              }
+              onOpenFinalSubmit={(project) =>
+                setActiveModal({ type: "final", projectId: project.id })
+              }
               onComplete={completeContentProject}
             />
           ))}
@@ -253,60 +155,36 @@ export function ContentView() {
         users={state.users}
         divisions={state.divisions}
         activeTeamByUser={activeTeamByUser}
-        pointsReward={pointsReward}
-        pickerNotice={pickerNotice}
-        onPointsRewardChange={setPointsReward}
-        onPickerNoticeChange={setPickerNotice}
         onClose={() => setShowCreate(false)}
         onCreate={createContentProject}
       />
 
       <ThemeDeadlineModal
-        project={isManager ? activeThemeProject : null}
-        themeText={editThemeText}
-        themeDesc={editThemeDesc}
-        briefDeadline={editBriefDeadline}
-        contentDeadline={editContentDeadline}
-        onThemeTextChange={setEditThemeText}
-        onThemeDescChange={setEditThemeDesc}
-        onBriefDeadlineChange={setEditBriefDeadline}
-        onContentDeadlineChange={setEditContentDeadline}
-        onClose={() => setOpenThemeId(null)}
-        onSubmit={handleUpdateTheme}
+        project={
+          isManager && activeModal?.type === "theme" ? activeProject : null
+        }
+        onClose={closeModal}
+        onUpdate={updateContentTheme}
       />
 
       <BriefModal
-        project={activeBriefProject}
-        summary={briefSummary}
-        platform={briefPlatform}
-        refLink={briefRef}
-        fileName={briefFile}
-        onSummaryChange={setBriefSummary}
-        onPlatformChange={setBriefPlatform}
-        onRefLinkChange={setBriefRef}
-        onFileNameChange={setBriefFile}
-        onClose={() => setOpenBriefId(null)}
-        onSubmit={handleBriefSubmit}
+        project={activeModal?.type === "brief" ? activeProject : null}
+        onClose={closeModal}
+        onSubmitBrief={submitContentBrief}
       />
 
       <ReviewBriefModal
-        project={isManager ? activeReviewProject : null}
-        feedback={reviewFeedback}
-        onFeedbackChange={setReviewFeedback}
-        onClose={() => setOpenReviewId(null)}
+        project={
+          isManager && activeModal?.type === "review" ? activeProject : null
+        }
+        onClose={closeModal}
         onDecision={reviewContentBrief}
       />
 
       <FinalSubmitModal
-        project={activeContentProject}
-        contentLink={contentLink}
-        caption={contentCaption}
-        fileName={contentFile}
-        onContentLinkChange={setContentLink}
-        onCaptionChange={setContentCaption}
-        onFileNameChange={setContentFile}
-        onClose={() => setOpenContentId(null)}
-        onSubmit={handleFinalSubmit}
+        project={activeModal?.type === "final" ? activeProject : null}
+        onClose={closeModal}
+        onSubmitFinal={submitFinalContent}
       />
 
       <BatchGeneratorModal
@@ -314,9 +192,6 @@ export function ContentView() {
         users={state.users}
         divisions={state.divisions}
         activeTeamByUser={activeTeamByUser}
-        pointsReward={pointsReward}
-        batchPreview={batchPreview}
-        onBatchPreviewChange={setBatchPreview}
         onClose={() => setShowBatch(false)}
         onSaveBatch={createContentProjectsBatch}
       />

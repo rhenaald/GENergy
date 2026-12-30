@@ -1,22 +1,359 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import type { ChangeEvent } from "react";
 import Image from "next/image";
-import { FileUp } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FileUp, Loader2 } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+import { FieldError } from "@/components/ui/field-error";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ResponsiveModal } from "@/components/ui/skiper";
+import { cn } from "@/lib/utils";
+import {
+  useAddActivityMutation,
+  type AddActivityPayload,
+} from "../hooks/use-rapor-mutations";
+import {
+  KESIBUKAN_TYPES,
+  PRESTASI_LEVELS,
+  addActivitySchema,
+  validateProofImageFile,
+  type AddActivityFormInput,
+} from "../schemas/rapor.schema";
+
+const TYPE_LABELS: Record<"prestasi" | "kesibukan", string> = {
+  prestasi: "Prestasi Anggota",
+  kesibukan: "Data Kesibukan (Magang/Panitia)",
+};
 
 interface AddActivityModalProps {
   open: boolean;
   onClose: () => void;
-  onAdd: (payload: {
-    type: "kesibukan" | "prestasi";
-    title: string;
-    categoryOrLevel: string;
-    organizer?: string;
-    periodOrYear: string;
-    fileName?: string;
-    proofImageUrl?: string;
-  }) => void;
+  onAdd: (payload: AddActivityPayload) => void;
+}
+
+const inputCls =
+  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
+
+function AddActivityForm({ onClose, onAdd }: Omit<AddActivityModalProps, "open">) {
+  const addActivityMutation = useAddActivityMutation(onAdd);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    setError,
+    clearErrors,
+    reset,
+    formState: { errors },
+  } = useForm<AddActivityFormInput>({
+    resolver: zodResolver(addActivitySchema),
+    defaultValues: {
+      type: "prestasi",
+      title: "",
+      categoryOrLevel: "Nasional",
+      periodOrYear: "2026",
+      organizer: "",
+      fileName: "",
+      proofImageUrl: "",
+    },
+  });
+
+  const actType = useWatch({ control, name: "type" });
+  const fileName = useWatch({ control, name: "fileName" });
+  const proofImageUrl = useWatch({ control, name: "proofImageUrl" });
+  const submitting = addActivityMutation.isPending;
+  const levelOptions =
+    actType === "prestasi" ? PRESTASI_LEVELS : KESIBUKAN_TYPES;
+
+  const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setValue("fileName", "", { shouldDirty: true });
+      setValue("proofImageUrl", "", { shouldDirty: true });
+      clearErrors("proofImageUrl");
+      return;
+    }
+
+    const validationError = validateProofImageFile(file);
+    if (validationError) {
+      e.target.value = "";
+      setValue("fileName", "", { shouldDirty: true });
+      setValue("proofImageUrl", "", { shouldDirty: true });
+      setError("proofImageUrl", { type: "manual", message: validationError });
+      toast.error(validationError);
+      return;
+    }
+
+    clearErrors("proofImageUrl");
+    setValue("fileName", file.name, { shouldDirty: true });
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setValue("proofImageUrl", reader.result, { shouldDirty: true });
+      }
+    };
+    reader.onerror = () => {
+      const msg = "Gagal membaca file gambar. Silakan coba lagi.";
+      setError("proofImageUrl", { type: "manual", message: msg });
+      toast.error(msg);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const onSubmit = async (values: AddActivityFormInput) => {
+    try {
+      await addActivityMutation.mutateAsync({
+        type: values.type,
+        title: values.title,
+        categoryOrLevel: values.categoryOrLevel,
+        organizer: values.organizer || undefined,
+        periodOrYear: values.periodOrYear,
+        fileName: values.fileName || undefined,
+        proofImageUrl: values.proofImageUrl || undefined,
+      });
+      reset();
+      onClose();
+    } catch (err) {
+      setError("root.server", {
+        type: "server",
+        message:
+          err instanceof Error ? err.message : "Gagal menyimpan rekam jejak.",
+      });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
+      {errors.root?.server?.message && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        >
+          {errors.root.server.message}
+        </div>
+      )}
+
+      <div>
+        <label
+          htmlFor="act-type"
+          className="text-xs font-semibold text-foreground"
+        >
+          Kategori
+        </label>
+        <Controller
+          control={control}
+          name="type"
+          render={({ field }) => (
+            <Select
+              disabled={submitting}
+              value={field.value}
+              onValueChange={(value) => {
+                const next = value as "kesibukan" | "prestasi";
+                field.onChange(next);
+                setValue(
+                  "categoryOrLevel",
+                  next === "prestasi"
+                    ? "Nasional"
+                    : "Organisasi / Kepanitiaan",
+                  { shouldValidate: true }
+                );
+              }}
+            >
+              <SelectTrigger
+                id="act-type"
+                className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
+              >
+                <SelectValue>
+                  {(val: string | null) =>
+                    val
+                      ? TYPE_LABELS[val as "prestasi" | "kesibukan"] ?? val
+                      : "Pilih kategori"
+                  }
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="prestasi">Prestasi Anggota</SelectItem>
+                <SelectItem value="kesibukan">
+                  Data Kesibukan (Magang/Panitia)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          )}
+        />
+        <FieldError message={errors.type?.message} />
+      </div>
+
+      <div>
+        <label
+          htmlFor="act-title"
+          className="text-xs font-semibold text-foreground"
+        >
+          {actType === "prestasi"
+            ? "Nama Prestasi"
+            : "Nama Kesibukan / Kegiatan"}
+        </label>
+        <input
+          id="act-title"
+          disabled={submitting}
+          aria-invalid={Boolean(errors.title)}
+          placeholder={
+            actType === "prestasi"
+              ? "Contoh: Juara 1 Lomba Esai Nasional"
+              : "Contoh: Magang Kampus Merdeka / Panitia PKKMB"
+          }
+          className={cn(
+            inputCls,
+            errors.title && "border-destructive focus:border-destructive"
+          )}
+          {...register("title")}
+        />
+        <FieldError message={errors.title?.message} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="act-level"
+            className="text-xs font-semibold text-foreground"
+          >
+            {actType === "prestasi" ? "Tingkat" : "Jenis Kesibukan"}
+          </label>
+          <Controller
+            control={control}
+            name="categoryOrLevel"
+            render={({ field }) => (
+              <Select
+                disabled={submitting}
+                value={field.value}
+                onValueChange={(value) => field.onChange(value ?? "")}
+              >
+                <SelectTrigger
+                  id="act-level"
+                  aria-invalid={Boolean(errors.categoryOrLevel)}
+                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
+                >
+                  <SelectValue placeholder="Pilih opsi" />
+                </SelectTrigger>
+                <SelectContent>
+                  {levelOptions.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      {option}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FieldError message={errors.categoryOrLevel?.message} />
+        </div>
+
+        <div>
+          <label
+            htmlFor="act-year"
+            className="text-xs font-semibold text-foreground"
+          >
+            Tahun / Periode
+          </label>
+          <input
+            id="act-year"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.periodOrYear)}
+            placeholder="2026"
+            className={cn(
+              inputCls,
+              errors.periodOrYear && "border-destructive focus:border-destructive"
+            )}
+            {...register("periodOrYear")}
+          />
+          <FieldError message={errors.periodOrYear?.message} />
+        </div>
+      </div>
+
+      <div>
+        <label
+          htmlFor="act-organizer"
+          className="text-xs font-semibold text-foreground"
+        >
+          Tempat / Penyelenggara
+        </label>
+        <input
+          id="act-organizer"
+          disabled={submitting}
+          aria-invalid={Boolean(errors.organizer)}
+          placeholder="Contoh: Bank Indonesia / Kemdikbud / Universitas Siliwangi"
+          className={cn(
+            inputCls,
+            errors.organizer && "border-destructive focus:border-destructive"
+          )}
+          {...register("organizer")}
+        />
+        <FieldError message={errors.organizer?.message} />
+      </div>
+
+      <div>
+        <span className="text-xs font-semibold text-foreground">
+          Bukti Foto (Maks 5 MB)
+        </span>
+        <label
+          className={cn(
+            "mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-input bg-secondary px-3.5 py-2.5 text-xs text-muted-foreground hover:border-primary",
+            errors.proofImageUrl && "border-destructive"
+          )}
+        >
+          <FileUp className="h-4 w-4 shrink-0 text-primary" />
+          <span className="truncate">
+            {fileName || "Upload bukti foto (JPG, PNG, WEBP)"}
+          </span>
+          <input
+            type="file"
+            disabled={submitting}
+            accept="image/jpeg,image/png,image/webp"
+            className="hidden"
+            onChange={handlePhotoChange}
+          />
+        </label>
+        <FieldError message={errors.proofImageUrl?.message} />
+        {proofImageUrl && (
+          <Image
+            src={proofImageUrl}
+            alt="Preview bukti foto"
+            width={144}
+            height={96}
+            unoptimized
+            className="mt-2 h-24 w-36 rounded-xl border border-border object-cover"
+          />
+        )}
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={onClose}
+          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-60"
+        >
+          {submitting && <Loader2 className="size-3.5 animate-spin" />}
+          <span>{submitting ? "Menyimpan..." : "Simpan Data"}</span>
+        </button>
+      </div>
+    </form>
+  );
 }
 
 export function AddActivityModal({
@@ -24,50 +361,6 @@ export function AddActivityModal({
   onClose,
   onAdd,
 }: AddActivityModalProps) {
-  const [actType, setActType] = useState<"kesibukan" | "prestasi">("prestasi");
-  const [actTitle, setActTitle] = useState("");
-  const [actCat, setActCat] = useState("Nasional");
-  const [actOrganizer, setActOrganizer] = useState("");
-  const [actYear, setActYear] = useState("2026");
-  const [actFile, setActFile] = useState("");
-  const [actPhotoUrl, setActPhotoUrl] = useState("");
-
-  const handlePhotoChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) {
-      setActFile("");
-      setActPhotoUrl("");
-      return;
-    }
-    setActFile(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        setActPhotoUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!actTitle.trim()) return;
-    onAdd({
-      type: actType,
-      title: actTitle.trim(),
-      categoryOrLevel: actCat,
-      organizer: actOrganizer.trim() || undefined,
-      periodOrYear: actYear,
-      fileName: actFile || undefined,
-      proofImageUrl: actPhotoUrl || undefined,
-    });
-    setActTitle("");
-    setActOrganizer("");
-    setActFile("");
-    setActPhotoUrl("");
-    onClose();
-  };
-
   return (
     <ResponsiveModal
       open={open}
@@ -75,150 +368,7 @@ export function AddActivityModal({
       title="Tambah Rekam Jejak"
       subtitle="Catat prestasi atau kesibukan terbaru Anda di luar/dalam kampus."
     >
-      <form onSubmit={handleSubmit} className="space-y-3.5">
-        <div>
-          <label className="text-xs font-semibold text-slate-700">
-            Kategori
-          </label>
-          <select
-            value={actType}
-            onChange={(e) => {
-              const next = e.target.value as "kesibukan" | "prestasi";
-              setActType(next);
-              setActCat(
-                next === "prestasi" ? "Nasional" : "Organisasi / Kepanitiaan"
-              );
-            }}
-            className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-          >
-            <option value="prestasi">Prestasi Anggota</option>
-            <option value="kesibukan">Data Kesibukan (Magang/Panitia)</option>
-          </select>
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-slate-700">
-            {actType === "prestasi"
-              ? "Nama Prestasi"
-              : "Nama Kesibukan / Kegiatan"}
-          </label>
-          <input
-            required
-            value={actTitle}
-            onChange={(e) => setActTitle(e.target.value)}
-            placeholder={
-              actType === "prestasi"
-                ? "Contoh: Juara 1 Lomba Esai Nasional"
-                : "Contoh: Magang Kampus Merdeka / Panitia PKKMB"
-            }
-            className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              {actType === "prestasi" ? "Tingkat" : "Jenis Kesibukan"}
-            </label>
-            <select
-              value={actCat}
-              onChange={(e) => setActCat(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-            >
-              {actType === "prestasi" ? (
-                <>
-                  <option value="Kampus / Universitas">
-                    Kampus / Universitas
-                  </option>
-                  <option value="Regional / Wilayah">Regional / Wilayah</option>
-                  <option value="Nasional">Nasional</option>
-                  <option value="Internasional">Internasional</option>
-                </>
-              ) : (
-                <>
-                  <option value="Organisasi / Kepanitiaan">
-                    Organisasi / Kepanitiaan
-                  </option>
-                  <option value="Magang / Kerja">Magang / Kerja</option>
-                  <option value="Volunteer / Pengabdian">
-                    Volunteer / Pengabdian
-                  </option>
-                  <option value="Lainnya">Lainnya</option>
-                </>
-              )}
-            </select>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Tahun / Periode
-            </label>
-            <input
-              value={actYear}
-              onChange={(e) => setActYear(e.target.value)}
-              placeholder="2026"
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-slate-700">
-            Tempat / Penyelenggara
-          </label>
-          <input
-            required
-            value={actOrganizer}
-            onChange={(e) => setActOrganizer(e.target.value)}
-            placeholder="Contoh: Bank Indonesia / Kemdikbud / Universitas Siliwangi"
-            className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-semibold text-slate-700">
-            Bukti Foto
-          </label>
-          <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#FAFAF8] px-3.5 py-2.5 text-xs text-slate-600 hover:border-[#00338D]">
-            <FileUp className="h-4 w-4 shrink-0 text-[#00338D]" />
-            <span className="truncate">
-              {actFile || "Upload bukti foto (JPG, PNG, WEBP)"}
-            </span>
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handlePhotoChange}
-            />
-          </label>
-          {actPhotoUrl && (
-            <Image
-              src={actPhotoUrl}
-              alt="Preview bukti foto"
-              width={144}
-              height={96}
-              unoptimized
-              className="mt-2 h-24 w-36 rounded-xl border border-slate-200 object-cover"
-            />
-          )}
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            className="rounded-full bg-[#00338D] px-5 py-2 text-xs font-semibold text-white hover:bg-[#00266B] cursor-pointer"
-          >
-            Simpan Data
-          </button>
-        </div>
-      </form>
+      {open && <AddActivityForm onClose={onClose} onAdd={onAdd} />}
     </ResponsiveModal>
   );
 }

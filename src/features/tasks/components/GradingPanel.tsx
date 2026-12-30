@@ -1,6 +1,5 @@
 "use client";
 
-import type { FormEvent } from "react";
 import type { Division, Task, TaskSubmission, User } from "@/types/genbi";
 import type { SubmissionStatusFilter } from "../types/tasks.types";
 import { GradeSubmissionModal } from "./GradeSubmissionModal";
@@ -13,16 +12,16 @@ interface GradingPanelProps {
   reviewTaskId: string | null;
   subStatusFilter: SubmissionStatusFilter;
   gradingId: string | null;
-  gradeScore: number;
-  gradeFeedback: string;
   onBackToTasks: () => void;
   onSelectReviewTask: (taskId: string | null) => void;
   onStatusFilterChange: (filter: SubmissionStatusFilter) => void;
-  onOpenGrade: (sub: TaskSubmission, defaultMaxPoints: number) => void;
+  onOpenGrade: (sub: TaskSubmission) => void;
   onCloseGrade: () => void;
-  onGradeScoreChange: (value: number) => void;
-  onGradeFeedbackChange: (value: string) => void;
-  onSaveGrade: (e: FormEvent<HTMLFormElement>) => void;
+  onGradeSubmission: (
+    submissionId: string,
+    score: number,
+    feedback: string
+  ) => void;
 }
 
 export function GradingPanel({
@@ -33,16 +32,12 @@ export function GradingPanel({
   reviewTaskId,
   subStatusFilter,
   gradingId,
-  gradeScore,
-  gradeFeedback,
   onBackToTasks,
   onSelectReviewTask,
   onStatusFilterChange,
   onOpenGrade,
   onCloseGrade,
-  onGradeScoreChange,
-  onGradeFeedbackChange,
-  onSaveGrade,
+  onGradeSubmission,
 }: GradingPanelProps) {
   const reviewTask = visibleTasks.find((t) => t.id === reviewTaskId) ?? null;
   const taskSubmissionsForReview = reviewTask
@@ -243,7 +238,7 @@ export function GradingPanel({
 
                 <button
                   type="button"
-                  onClick={() => onOpenGrade(sub, reviewTask.maxPoints)}
+                  onClick={() => onOpenGrade(sub)}
                   className={`w-full rounded-full py-2.5 text-xs font-bold transition-colors cursor-pointer ${
                     isGraded
                       ? "border border-slate-200 bg-white text-slate-700 hover:border-[#00338D] hover:text-[#00338D]"
@@ -262,12 +257,8 @@ export function GradingPanel({
         submission={gradingSubmission}
         task={gradingTask}
         user={gradingUser}
-        score={gradeScore}
-        feedback={gradeFeedback}
-        onScoreChange={onGradeScoreChange}
-        onFeedbackChange={onGradeFeedbackChange}
         onClose={onCloseGrade}
-        onSave={onSaveGrade}
+        onGrade={onGradeSubmission}
       />
     </div>
   );

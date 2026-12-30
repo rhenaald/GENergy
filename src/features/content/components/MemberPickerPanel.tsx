@@ -11,9 +11,7 @@ interface MemberPickerPanelProps {
   divisions: Division[];
   activeTeamByUser: Map<string, string[]>;
   selectedMembers: string[];
-  pickerNotice: string | null;
   onSelectedMembersChange: (members: string[]) => void;
-  onPickerNoticeChange: (notice: string | null) => void;
 }
 
 export function MemberPickerPanel({
@@ -21,14 +19,13 @@ export function MemberPickerPanel({
   divisions,
   activeTeamByUser,
   selectedMembers,
-  pickerNotice,
   onSelectedMembersChange,
-  onPickerNoticeChange,
 }: MemberPickerPanelProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [randomCount, setRandomCount] = useState(2);
   const [distributeDivision, setDistributeDivision] = useState<string>("all");
+  const [pickerNotice, setPickerNotice] = useState<string | null>(null);
 
   const unassignedUsers = useMemo(
     () =>
@@ -57,12 +54,12 @@ export function MemberPickerPanel({
         ? selectedMembers.filter((m) => m !== id)
         : [...selectedMembers, id]
     );
-    onPickerNoticeChange(null);
+    setPickerNotice(null);
   };
 
   const handleRandomPick = () => {
     if (unassignedUsers.length === 0) {
-      onPickerNoticeChange(
+      setPickerNotice(
         "Semua anggota sudah terpilih atau tergabung di team aktif."
       );
       return;
@@ -72,7 +69,7 @@ export function MemberPickerPanel({
       .slice(0, count)
       .map((u) => u.id);
     onSelectedMembersChange([...selectedMembers, ...picked]);
-    onPickerNoticeChange(
+    setPickerNotice(
       `${picked.length} anggota acak ditambahkan dari ${unassignedUsers.length} yang belum masuk team.`
     );
   };
@@ -85,13 +82,13 @@ export function MemberPickerPanel({
         if (pool.length > 0) pickedIds.push(shuffleArray(pool)[0].id);
       });
       if (pickedIds.length === 0) {
-        onPickerNoticeChange(
+        setPickerNotice(
           "Tidak ada anggota yang belum masuk team di tiap divisi."
         );
         return;
       }
       onSelectedMembersChange([...selectedMembers, ...pickedIds]);
-      onPickerNoticeChange(
+      setPickerNotice(
         `${pickedIds.length} anggota dipilih merata (1 per divisi dari yang belum masuk team).`
       );
       return;
@@ -103,14 +100,14 @@ export function MemberPickerPanel({
     const divName =
       divisions.find((d) => d.id === distributeDivision)?.name ?? "Divisi";
     if (divPool.length === 0) {
-      onPickerNoticeChange(
+      setPickerNotice(
         `Semua anggota ${divName} sudah terpilih atau masuk team aktif.`
       );
       return;
     }
     const picked = shuffleArray(divPool)[0];
     onSelectedMembersChange([...selectedMembers, picked.id]);
-    onPickerNoticeChange(
+    setPickerNotice(
       `+1 anggota dari ${divName} ditambahkan (${picked.fullName}).`
     );
   };
@@ -126,7 +123,7 @@ export function MemberPickerPanel({
             type="button"
             onClick={() => {
               onSelectedMembersChange([]);
-              onPickerNoticeChange(null);
+              setPickerNotice(null);
             }}
             className="text-[11px] font-semibold text-rose-600 hover:underline cursor-pointer"
           >

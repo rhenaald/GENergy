@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans, Inter } from "next/font/google";
+import { QueryProvider } from "@/components/providers/QueryProvider";
+import { Toaster } from "@/components/ui/sonner";
 import { GenbiProvider } from "@/context/GenbiContext";
 import "./globals.css";
 import { cn } from "@/lib/utils";
@@ -29,8 +31,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="id"
       className={cn("h-full", "antialiased", plusJakarta.variable, geistMono.variable, "font-sans", inter.variable)}
     >
-      <body className="min-h-full flex flex-col light-studio-bg text-slate-900 selection:bg-blue-100 selection:text-blue-900">
-        <GenbiProvider>{children}</GenbiProvider>
+      <body className="min-h-full flex flex-col light-studio-bg text-foreground selection:bg-accent selection:text-accent-foreground">
+        <QueryProvider>
+          <GenbiProvider>{children}</GenbiProvider>
+          <Toaster />
+        </QueryProvider>
       </body>
     </html>
   );

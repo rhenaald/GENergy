@@ -1,8 +1,33 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { FieldError } from "@/components/ui/field-error";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { ResponsiveModal } from "@/components/ui/skiper";
+import { cn } from "@/lib/utils";
 import type { Division, EventCategory } from "@/types/genbi";
+import {
+  useCreateEventMutation,
+  type CreateEventPayload,
+} from "../hooks/use-event-mutations";
+import {
+  createEventSchema,
+  type CreateEventFormInput,
+} from "../schemas/event.schema";
+
+const CATEGORY_LABELS: Record<EventCategory, string> = {
+  bidang: "Bidang",
+  genbi: "GenBI (Umum Komisariat)",
+  bi: "BI (Bank Indonesia)",
+};
 
 interface CreateEventModalProps {
   open: boolean;
@@ -10,15 +35,286 @@ interface CreateEventModalProps {
   defaultDivisionId: string;
   divisions: Division[];
   onClose: () => void;
-  onCreate: (payload: {
-    title: string;
-    description: string;
-    category: EventCategory;
-    divisionId?: string;
-    eventDate: string;
-    location: string;
-    pointsReward: number;
-  }) => void;
+  onCreate: (payload: CreateEventPayload) => void;
+}
+
+const inputCls =
+  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
+
+function CreateEventForm({
+  defaultCategory,
+  defaultDivisionId,
+  divisions,
+  onClose,
+  onCreate,
+}: Omit<CreateEventModalProps, "open">) {
+  const createEventMutation = useCreateEventMutation(onCreate);
+
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<CreateEventFormInput>({
+    resolver: zodResolver(createEventSchema),
+    defaultValues: {
+      title: "",
+      description: "",
+      category: defaultCategory,
+      divisionId: defaultDivisionId,
+      eventDate: "2026-12-29T09:00",
+      location: "",
+      pointsReward: 12,
+    },
+  });
+
+  const category = useWatch({ control, name: "category" });
+  const submitting = createEventMutation.isPending;
+
+  const onSubmit = async (values: CreateEventFormInput) => {
+    try {
+      await createEventMutation.mutateAsync({
+        title: values.title,
+        description: values.description,
+        category: values.category,
+        divisionId: values.category === "bidang" ? values.divisionId : undefined,
+        eventDate: new Date(values.eventDate).toISOString(),
+        location: values.location,
+        pointsReward: values.pointsReward,
+      });
+      reset();
+      onClose();
+    } catch (err) {
+      setError("root.server", {
+        type: "server",
+        message:
+          err instanceof Error ? err.message : "Gagal mempublikasikan event.",
+      });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+      {errors.root?.server?.message && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        >
+          {errors.root.server.message}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label
+            htmlFor="ev-title"
+            className="text-xs font-semibold text-foreground"
+          >
+            Judul Event
+          </label>
+          <input
+            id="ev-title"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.title)}
+            placeholder="Contoh: Seminar Nasional Ekonomi Syariah"
+            className={cn(
+              inputCls,
+              errors.title && "border-destructive focus:border-destructive"
+            )}
+            {...register("title")}
+          />
+          <FieldError message={errors.title?.message} />
+        </div>
+
+        <div>
+          <label
+            htmlFor="ev-category"
+            className="text-xs font-semibold text-foreground"
+          >
+            Kategori Event
+          </label>
+          <Controller
+            control={control}
+            name="category"
+            render={({ field }) => (
+              <Select
+                disabled={submitting}
+                value={field.value}
+                onValueChange={(value) => field.onChange(value as EventCategory)}
+              >
+                <SelectTrigger
+                  id="ev-category"
+                  className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
+                >
+                  <SelectValue>
+                    {(val: string | null) =>
+                      val ? CATEGORY_LABELS[val as EventCategory] ?? val : "Pilih kategori"
+                    }
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="bidang">Bidang</SelectItem>
+                  <SelectItem value="genbi">GenBI (Umum Komisariat)</SelectItem>
+                  <SelectItem value="bi">BI (Bank Indonesia)</SelectItem>
+                </SelectContent>
+              </Select>
+            )}
+          />
+          <FieldError message={errors.category?.message} />
+        </div>
+
+        {category === "bidang" && (
+          <div>
+            <label
+              htmlFor="ev-division"
+              className="text-xs font-semibold text-foreground"
+            >
+              Pilih Bidang
+            </label>
+            <Controller
+              control={control}
+              name="divisionId"
+              render={({ field }) => (
+                <Select
+                  disabled={submitting}
+                  value={field.value ?? ""}
+                  onValueChange={(value) => field.onChange(value ?? "")}
+                >
+                  <SelectTrigger
+                    id="ev-division"
+                    aria-invalid={Boolean(errors.divisionId)}
+                    className="mt-1 h-10 w-full rounded-xl bg-secondary text-sm"
+                  >
+                    <SelectValue placeholder="Pilih bidang">
+                      {(val: string | null) =>
+                        divisions.find((d) => d.id === val)?.name ?? "Pilih bidang"
+                      }
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {divisions.map((d) => (
+                      <SelectItem key={d.id} value={d.id}>
+                        {d.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            />
+            <FieldError message={errors.divisionId?.message} />
+          </div>
+        )}
+
+        <div>
+          <label
+            htmlFor="ev-date"
+            className="text-xs font-semibold text-foreground"
+          >
+            Tanggal &amp; Waktu
+          </label>
+          <input
+            id="ev-date"
+            type="datetime-local"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.eventDate)}
+            className={cn(
+              inputCls,
+              errors.eventDate && "border-destructive focus:border-destructive"
+            )}
+            {...register("eventDate")}
+          />
+          <FieldError message={errors.eventDate?.message} />
+        </div>
+
+        <div>
+          <label
+            htmlFor="ev-location"
+            className="text-xs font-semibold text-foreground"
+          >
+            Lokasi / Platform
+          </label>
+          <input
+            id="ev-location"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.location)}
+            placeholder="Gedung Mandala Unsil / Zoom"
+            className={cn(
+              inputCls,
+              errors.location && "border-destructive focus:border-destructive"
+            )}
+            {...register("location")}
+          />
+          <FieldError message={errors.location?.message} />
+        </div>
+
+        <div>
+          <label
+            htmlFor="ev-points"
+            className="text-xs font-semibold text-foreground"
+          >
+            Poin Kehadiran
+          </label>
+          <input
+            id="ev-points"
+            type="number"
+            min={1}
+            max={50}
+            disabled={submitting}
+            aria-invalid={Boolean(errors.pointsReward)}
+            className={cn(
+              inputCls,
+              errors.pointsReward && "border-destructive focus:border-destructive"
+            )}
+            {...register("pointsReward", { valueAsNumber: true })}
+          />
+          <FieldError message={errors.pointsReward?.message} />
+        </div>
+
+        <div className="sm:col-span-2">
+          <label
+            htmlFor="ev-desc"
+            className="text-xs font-semibold text-foreground"
+          >
+            Deskripsi Singkat
+          </label>
+          <textarea
+            id="ev-desc"
+            rows={2}
+            disabled={submitting}
+            aria-invalid={Boolean(errors.description)}
+            placeholder="Informasi agenda, dresscode, atau ketentuan absensi..."
+            className={cn(
+              inputCls,
+              errors.description && "border-destructive focus:border-destructive"
+            )}
+            {...register("description")}
+          />
+          <FieldError message={errors.description?.message} />
+        </div>
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={onClose}
+          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-bold text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-60"
+        >
+          {submitting && <Loader2 className="size-3.5 animate-spin" />}
+          <span>{submitting ? "Mempublikasikan..." : "Publikasikan Event"}</span>
+        </button>
+      </div>
+    </form>
+  );
 }
 
 export function CreateEventModal({
@@ -29,32 +325,6 @@ export function CreateEventModal({
   onClose,
   onCreate,
 }: CreateEventModalProps) {
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState<EventCategory>(defaultCategory);
-  const [divisionId, setDivisionId] = useState(defaultDivisionId);
-  const [eventDate, setEventDate] = useState("2026-12-29T09:00");
-  const [location, setLocation] = useState("");
-  const [pointsReward, setPointsReward] = useState(12);
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!title.trim() || !location.trim()) return;
-    onCreate({
-      title,
-      description,
-      category,
-      divisionId: category === "bidang" ? divisionId : undefined,
-      eventDate: new Date(eventDate).toISOString(),
-      location,
-      pointsReward: Number(pointsReward) || 10,
-    });
-    setTitle("");
-    setDescription("");
-    setLocation("");
-    onClose();
-  };
-
   return (
     <ResponsiveModal
       open={open}
@@ -62,124 +332,15 @@ export function CreateEventModal({
       title="Buat Event Baru"
       subtitle="Pilih kategori Bidang, GenBI, atau Bank Indonesia."
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Judul Event
-            </label>
-            <input
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Contoh: Seminar Nasional Ekonomi Syariah"
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Kategori Event
-            </label>
-            <select
-              value={category}
-              onChange={(e) => setCategory(e.target.value as EventCategory)}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-            >
-              <option value="bidang">Bidang</option>
-              <option value="genbi">GenBI (Umum Komisariat)</option>
-              <option value="bi">BI (Bank Indonesia)</option>
-            </select>
-          </div>
-
-          {category === "bidang" && (
-            <div>
-              <label className="text-xs font-semibold text-slate-700">
-                Pilih Bidang
-              </label>
-              <select
-                value={divisionId}
-                onChange={(e) => setDivisionId(e.target.value)}
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-              >
-                {divisions.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Tanggal &amp; Waktu
-            </label>
-            <input
-              type="datetime-local"
-              value={eventDate}
-              onChange={(e) => setEventDate(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Lokasi / Platform
-            </label>
-            <input
-              required
-              value={location}
-              onChange={(e) => setLocation(e.target.value)}
-              placeholder="Gedung Mandala Unsil / Zoom"
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Poin Kehadiran
-            </label>
-            <input
-              type="number"
-              min={1}
-              max={50}
-              value={pointsReward}
-              onChange={(e) => setPointsReward(Number(e.target.value))}
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="text-xs font-semibold text-slate-700">
-              Deskripsi Singkat
-            </label>
-            <textarea
-              rows={2}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Informasi agenda, dresscode, atau ketentuan absensi..."
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-2 pt-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 cursor-pointer"
-          >
-            Batal
-          </button>
-          <button
-            type="submit"
-            className="rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#E31E24] cursor-pointer"
-          >
-            Publikasikan Event
-          </button>
-        </div>
-      </form>
+      {open && (
+        <CreateEventForm
+          defaultCategory={defaultCategory}
+          defaultDivisionId={defaultDivisionId}
+          divisions={divisions}
+          onClose={onClose}
+          onCreate={onCreate}
+        />
+      )}
     </ResponsiveModal>
   );
 }

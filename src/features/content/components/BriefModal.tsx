@@ -1,36 +1,206 @@
 "use client";
 
-import type { FormEvent } from "react";
-import { FileUp } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { FileUp, Loader2 } from "lucide-react";
+import { useForm, useWatch } from "react-hook-form";
+import { FieldError } from "@/components/ui/field-error";
 import { ResponsiveModal } from "@/components/ui/skiper";
-import type { ContentProject } from "@/types/genbi";
+import { cn } from "@/lib/utils";
+import type { ContentBrief, ContentProject } from "@/types/genbi";
+import { useSubmitBriefMutation } from "../hooks/use-content-mutations";
+import { briefSchema, type BriefFormInput } from "../schemas/content.schema";
 
 interface BriefModalProps {
   project: ContentProject | null;
-  summary: string;
-  platform: string;
-  refLink: string;
-  fileName: string;
-  onSummaryChange: (value: string) => void;
-  onPlatformChange: (value: string) => void;
-  onRefLinkChange: (value: string) => void;
-  onFileNameChange: (value: string) => void;
   onClose: () => void;
-  onSubmit: (e: FormEvent<HTMLFormElement>) => void;
+  onSubmitBrief: (
+    projectId: string,
+    brief: Omit<ContentBrief, "submittedAt" | "submittedBy">
+  ) => void;
+}
+
+const inputCls =
+  "mt-1 w-full rounded-xl border border-input bg-secondary px-3.5 py-2 text-sm text-foreground focus:border-primary focus:bg-card focus:outline-none disabled:opacity-60";
+
+function BriefForm({
+  project,
+  onClose,
+  onSubmitBrief,
+}: {
+  project: ContentProject;
+  onClose: () => void;
+  onSubmitBrief: BriefModalProps["onSubmitBrief"];
+}) {
+  const submitBriefMutation = useSubmitBriefMutation(onSubmitBrief);
+  const {
+    register,
+    control,
+    handleSubmit,
+    setValue,
+    reset,
+    setError,
+    formState: { errors },
+  } = useForm<BriefFormInput>({
+    resolver: zodResolver(briefSchema),
+    defaultValues: {
+      summary: project.brief?.summary ?? "",
+      targetPlatform:
+        project.brief?.targetPlatform ?? "Instagram Reels & Carousel",
+      refLink: project.brief?.refLink ?? "",
+      fileName: project.brief?.fileName ?? "",
+    },
+  });
+
+  const fileName = useWatch({ control, name: "fileName" });
+  const submitting = submitBriefMutation.isPending;
+
+  const onSubmit = async (values: BriefFormInput) => {
+    try {
+      await submitBriefMutation.mutateAsync({
+        projectId: project.id,
+        brief: {
+          summary: values.summary,
+          targetPlatform: values.targetPlatform,
+          refLink: values.refLink || undefined,
+          fileName: values.fileName || undefined,
+        },
+      });
+      reset();
+      onClose();
+    } catch (err) {
+      setError("root.server", {
+        type: "server",
+        message: err instanceof Error ? err.message : "Gagal mengirim brief.",
+      });
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-3.5">
+      {errors.root?.server?.message && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs font-medium text-destructive"
+        >
+          {errors.root.server.message}
+        </div>
+      )}
+
+      <div>
+        <label
+          htmlFor="br-summary"
+          className="text-xs font-semibold text-foreground"
+        >
+          Ringkasan Konsep &amp; Alur Konten
+        </label>
+        <textarea
+          id="br-summary"
+          rows={4}
+          disabled={submitting}
+          aria-invalid={Boolean(errors.summary)}
+          placeholder="Jelaskan konsep konten, alur slide/video, dan pesan utama..."
+          className={cn(
+            inputCls,
+            "py-2.5",
+            errors.summary && "border-destructive focus:border-destructive"
+          )}
+          {...register("summary")}
+        />
+        <FieldError message={errors.summary?.message} />
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <label
+            htmlFor="br-platform"
+            className="text-xs font-semibold text-foreground"
+          >
+            Target Platform
+          </label>
+          <input
+            id="br-platform"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.targetPlatform)}
+            placeholder="IG Reels / Carousel"
+            className={cn(
+              inputCls,
+              errors.targetPlatform && "border-destructive focus:border-destructive"
+            )}
+            {...register("targetPlatform")}
+          />
+          <FieldError message={errors.targetPlatform?.message} />
+        </div>
+
+        <div>
+          <label
+            htmlFor="br-ref"
+            className="text-xs font-semibold text-foreground"
+          >
+            Link Referensi (Opsional)
+          </label>
+          <input
+            id="br-ref"
+            disabled={submitting}
+            aria-invalid={Boolean(errors.refLink)}
+            placeholder="https://figma.com/..."
+            className={cn(
+              inputCls,
+              errors.refLink && "border-destructive focus:border-destructive"
+            )}
+            {...register("refLink")}
+          />
+          <FieldError message={errors.refLink?.message} />
+        </div>
+      </div>
+
+      <div>
+        <span className="text-xs font-semibold text-foreground">
+          Lampiran File Brief (Opsional)
+        </span>
+        <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-input bg-secondary px-3.5 py-2.5 text-xs text-muted-foreground hover:border-primary">
+          <FileUp className="h-4 w-4 shrink-0 text-primary" />
+          <span className="truncate">
+            {fileName || "Pilih file brief (.pdf / .docx / gambar)"}
+          </span>
+          <input
+            type="file"
+            disabled={submitting}
+            className="hidden"
+            onChange={(e) =>
+              setValue("fileName", e.target.files?.[0]?.name ?? "", {
+                shouldDirty: true,
+              })
+            }
+          />
+        </label>
+      </div>
+
+      <div className="flex justify-end gap-2 pt-2">
+        <button
+          type="button"
+          disabled={submitting}
+          onClick={onClose}
+          className="rounded-full border border-border px-4 py-2 text-xs font-semibold text-muted-foreground hover:bg-muted cursor-pointer disabled:opacity-60"
+        >
+          Batal
+        </button>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary-hover cursor-pointer disabled:opacity-60"
+        >
+          {submitting && <Loader2 className="size-3.5 animate-spin" />}
+          <span>{submitting ? "Mengirim..." : "Kirim Brief ke Admin"}</span>
+        </button>
+      </div>
+    </form>
+  );
 }
 
 export function BriefModal({
   project,
-  summary,
-  platform,
-  refLink,
-  fileName,
-  onSummaryChange,
-  onPlatformChange,
-  onRefLinkChange,
-  onFileNameChange,
   onClose,
-  onSubmit,
+  onSubmitBrief,
 }: BriefModalProps) {
   return (
     <ResponsiveModal
@@ -48,82 +218,12 @@ export function BriefModal({
       }
     >
       {project && (
-        <form onSubmit={onSubmit} className="space-y-3.5">
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Ringkasan Konsep &amp; Alur Konten
-            </label>
-            <textarea
-              required
-              rows={4}
-              value={summary}
-              onChange={(e) => onSummaryChange(e.target.value)}
-              placeholder="Jelaskan konsep konten, alur slide/video, dan pesan utama..."
-              className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2.5 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="text-xs font-semibold text-slate-700">
-                Target Platform
-              </label>
-              <input
-                value={platform}
-                onChange={(e) => onPlatformChange(e.target.value)}
-                placeholder="IG Reels / Carousel"
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="text-xs font-semibold text-slate-700">
-                Link Referensi (Opsional)
-              </label>
-              <input
-                value={refLink}
-                onChange={(e) => onRefLinkChange(e.target.value)}
-                placeholder="https://figma.com/..."
-                className="mt-1 w-full rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-sm focus:border-[#00338D] focus:bg-white focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700">
-              Lampiran File Brief (Opsional)
-            </label>
-            <label className="mt-1 flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#FAFAF8] px-3.5 py-2.5 text-xs text-slate-600 hover:border-[#00338D]">
-              <FileUp className="h-4 w-4 shrink-0 text-[#00338D]" />
-              <span className="truncate">
-                {fileName || "Pilih file brief (.pdf / .docx / gambar)"}
-              </span>
-              <input
-                type="file"
-                className="hidden"
-                onChange={(e) =>
-                  onFileNameChange(e.target.files?.[0]?.name ?? "")
-                }
-              />
-            </label>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-full border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 cursor-pointer"
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              className="rounded-full bg-[#00338D] px-5 py-2 text-xs font-semibold text-white hover:bg-[#00266B] cursor-pointer"
-            >
-              Kirim Brief ke Admin
-            </button>
-          </div>
-        </form>
+        <BriefForm
+          key={project.id}
+          project={project}
+          onClose={onClose}
+          onSubmitBrief={onSubmitBrief}
+        />
       )}
     </ResponsiveModal>
   );

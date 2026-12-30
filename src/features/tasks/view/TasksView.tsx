@@ -1,10 +1,9 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { CheckCircle2, Plus } from "lucide-react";
 import { useGenbi } from "@/context/GenbiContext";
 import { canViewTask, canViewUser } from "@/lib/utils";
-import type { TaskSubmission } from "@/types/genbi";
 import { CreateTaskModal } from "../components/CreateTaskModal";
 import { GradingPanel } from "../components/GradingPanel";
 import { SubmitTaskModal } from "../components/SubmitTaskModal";
@@ -26,8 +25,6 @@ export function TasksView() {
   const [viewMode, setViewMode] = useState<TasksViewMode>("tasks");
   const [reviewTaskId, setReviewTaskId] = useState<string | null>(null);
   const [gradingId, setGradingId] = useState<string | null>(null);
-  const [gradeScore, setGradeScore] = useState(12);
-  const [gradeFeedback, setGradeFeedback] = useState("");
   const [subStatusFilter, setSubStatusFilter] =
     useState<SubmissionStatusFilter>("all");
 
@@ -45,19 +42,6 @@ export function TasksView() {
     (s) => s.status === "submitted"
   ).length;
 
-  const handleOpenGrade = (sub: TaskSubmission, defaultMaxPoints: number) => {
-    setGradingId(sub.id);
-    setGradeScore(sub.status === "graded" ? sub.score ?? 10 : defaultMaxPoints);
-    setGradeFeedback(sub.feedback || "Bagus, lengkap dan tepat waktu.");
-  };
-
-  const handleSaveGrade = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!gradingId) return;
-    gradeTaskSubmission(gradingId, gradeScore, gradeFeedback);
-    setGradingId(null);
-  };
-
   if (isManager && viewMode === "grading") {
     return (
       <GradingPanel
@@ -68,16 +52,12 @@ export function TasksView() {
         reviewTaskId={reviewTaskId}
         subStatusFilter={subStatusFilter}
         gradingId={gradingId}
-        gradeScore={gradeScore}
-        gradeFeedback={gradeFeedback}
         onBackToTasks={() => setViewMode("tasks")}
         onSelectReviewTask={setReviewTaskId}
         onStatusFilterChange={setSubStatusFilter}
-        onOpenGrade={handleOpenGrade}
+        onOpenGrade={(sub) => setGradingId(sub.id)}
         onCloseGrade={() => setGradingId(null)}
-        onGradeScoreChange={setGradeScore}
-        onGradeFeedbackChange={setGradeFeedback}
-        onSaveGrade={handleSaveGrade}
+        onGradeSubmission={gradeTaskSubmission}
       />
     );
   }

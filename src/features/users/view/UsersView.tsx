@@ -2,17 +2,16 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowLeft, History, Plus, Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { DivisionDTO } from "@/types/shared";
-import { toggleUserActiveAction } from "../actions/user.actions";
 import { CreateUserModal } from "../components/CreateUserModal";
 import { ImportUsersCsvModal } from "../components/ImportUsersCsvModal";
 import { ManageRolesModal } from "../components/ManageRolesModal";
 import { ResetPasswordModal } from "../components/ResetPasswordModal";
 import { UsersTable } from "../components/UsersTable";
+import { useToggleUserActiveMutation } from "../hooks/use-user-mutations";
 import type { ManagedUserDTO } from "../types/users.types";
 
 interface UsersViewProps {
@@ -26,14 +25,13 @@ export function UsersView({
   divisions,
   currentUserId,
 }: UsersViewProps) {
-  const router = useRouter();
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [roleUserId, setRoleUserId] = useState<string | null>(null);
   const [resetUserId, setResetUserId] = useState<string | null>(null);
-  const [togglingId, setTogglingId] = useState<string | null>(null);
-  const [error, setError] = useState("");
+
+  const toggleActiveMutation = useToggleUserActiveMutation();
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -49,25 +47,15 @@ export function UsersView({
 
   const roleTarget = initialUsers.find((u) => u.id === roleUserId) ?? null;
   const resetTarget = initialUsers.find((u) => u.id === resetUserId) ?? null;
+  const togglingId = toggleActiveMutation.isPending
+    ? toggleActiveMutation.variables?.userId ?? null
+    : null;
 
-  const refresh = () => router.refresh();
-
-  const handleToggleActive = async (user: ManagedUserDTO) => {
-    setError("");
-    setTogglingId(user.id);
-    try {
-      const res = await toggleUserActiveAction({
-        userId: user.id,
-        isActive: !user.isActive,
-      });
-      if (!res.ok) {
-        setError(res.error);
-        return;
-      }
-      refresh();
-    } finally {
-      setTogglingId(null);
-    }
+  const handleToggleActive = (user: ManagedUserDTO) => {
+    toggleActiveMutation.mutate({
+      userId: user.id,
+      isActive: !user.isActive,
+    });
   };
 
   return (
@@ -122,15 +110,6 @@ export function UsersView({
         </div>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700"
-        >
-          {error}
-        </div>
-      )}
-
       <div className="relative max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
@@ -154,23 +133,19 @@ export function UsersView({
         open={showCreate}
         divisions={divisions}
         onClose={() => setShowCreate(false)}
-        onSuccess={refresh}
       />
       <ImportUsersCsvModal
         open={showImport}
         onClose={() => setShowImport(false)}
-        onSuccess={refresh}
       />
       <ManageRolesModal
         user={roleTarget}
         divisions={divisions}
         onClose={() => setRoleUserId(null)}
-        onSuccess={refresh}
       />
       <ResetPasswordModal
         user={resetTarget}
         onClose={() => setResetUserId(null)}
-        onSuccess={refresh}
       />
     </div>
   );
