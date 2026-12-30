@@ -26,6 +26,7 @@ export function SettingsView({
             <Button
               variant="outline"
               size="icon-sm"
+              nativeButton={false}
               render={<Link href="/portal" aria-label="Kembali ke Portal" />}
               className="rounded-full"
             >

@@ -77,6 +77,7 @@ export function UsersView({
           <Button
             variant="outline"
             size="icon-sm"
+            nativeButton={false}
             render={<Link href="/portal" aria-label="Kembali ke Portal" />}
             className="rounded-full"
           >
@@ -96,6 +97,7 @@ export function UsersView({
         <div className="flex flex-wrap items-center gap-2">
           <Button
             variant="outline"
+            nativeButton={false}
             render={<Link href="/audit" />}
             className="cursor-pointer gap-1.5 rounded-full px-4"
           >

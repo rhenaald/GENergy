@@ -50,6 +50,7 @@ export function AuditView({ logs }: AuditViewProps) {
           <Button
             variant="outline"
             size="icon-sm"
+            nativeButton={false}
             render={<Link href="/users" aria-label="Kembali ke Manajemen Akun" />}
             className="rounded-full"
           >
