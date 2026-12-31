@@ -7,6 +7,8 @@ export type ContentStatus =
   | "review_brief"
   | "revision"
   | "brief_acc"
+  | "review_draft"
+  | "draft_approved"
   | "content_submitted"
   | "completed";
 
@@ -84,6 +86,32 @@ export interface ContentBrief {
   submittedBy: string;
 }
 
+export interface ContentDraftReview {
+  previewLink: string;
+  submittedAt: string;
+  submittedBy: string;
+  feedback?: string;
+}
+
+export interface ContentInsight {
+  screenshotLink?: string;
+  reach: number;
+  impressions: number;
+  engagement: number;
+  submittedAt: string;
+  submittedBy: string;
+}
+
+export interface ContentBmEvaluation {
+  insightScore: number; // 30%
+  qualityScore: number; // 25%
+  materialScore: number; // 25%
+  timelinessScore: number; // 20%
+  finalScore: number;
+  predicate: string;
+  evaluatedAt: string;
+}
+
 export interface ContentSubmission {
   contentLink: string;
   caption: string;
@@ -95,16 +123,22 @@ export interface ContentSubmission {
 export interface ContentProject {
   id: string;
   teamName: string;
+  weekLabel?: string;
   theme: string;
   description: string;
   divisionId?: string;
   memberIds: string[];
   briefDeadline?: string;
   contentDeadline?: string;
+  detailsUnlockDate?: string;
   status: ContentStatus;
   brief?: ContentBrief;
   adminFeedback?: string;
+  productionPresentIds?: string[];
+  draftReview?: ContentDraftReview;
   submission?: ContentSubmission;
+  insight?: ContentInsight;
+  bmEvaluation?: ContentBmEvaluation;
   pointsReward: number;
   createdBy: string;
 }
