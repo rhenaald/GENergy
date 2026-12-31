@@ -1,18 +1,32 @@
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 
 export interface MutationToastContext {
-  toastId: string | number;
+  toastId: string;
 }
 
 export function beginMutationToast(loadingMessage: string): MutationToastContext {
-  return { toastId: toast.loading(loadingMessage) };
+  return {
+    toastId: toast.add({
+      title: loadingMessage,
+      type: "loading",
+      timeout: 0,
+    }),
+  };
 }
 
 export function resolveMutationToastSuccess(
   ctx: MutationToastContext | undefined,
   message: string
 ): void {
-  toast.success(message, { id: ctx?.toastId });
+  if (ctx?.toastId) {
+    toast.update(ctx.toastId, {
+      title: message,
+      type: "success",
+      timeout: 5000,
+    });
+    return;
+  }
+  toast.add({ title: message, type: "success" });
 }
 
 export function resolveMutationToastError(
@@ -24,5 +38,13 @@ export function resolveMutationToastError(
     error instanceof Error && error.message.trim().length > 0
       ? error.message
       : fallback;
-  toast.error(message, { id: ctx?.toastId });
+  if (ctx?.toastId) {
+    toast.update(ctx.toastId, {
+      title: message,
+      type: "error",
+      timeout: 5000,
+    });
+    return;
+  }
+  toast.add({ title: message, type: "error" });
 }

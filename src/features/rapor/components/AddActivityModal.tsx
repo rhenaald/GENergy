@@ -5,7 +5,7 @@ import Image from "next/image";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, FileUp, Loader2 } from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
+import { toast } from "@/components/ui/toast";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -94,7 +94,7 @@ function AddActivityForm({ onClose, onAdd }: Omit<AddActivityModalProps, "open">
       setValue("fileName", "", { shouldDirty: true });
       setValue("proofImageUrl", "", { shouldDirty: true });
       setError("proofImageUrl", { type: "manual", message: validationError });
-      toast.error(validationError);
+      toast.add({ title: validationError, type: "error" });
       return;
     }
 
@@ -109,7 +109,7 @@ function AddActivityForm({ onClose, onAdd }: Omit<AddActivityModalProps, "open">
     reader.onerror = () => {
       const msg = "Gagal membaca file gambar. Silakan coba lagi.";
       setError("proofImageUrl", { type: "manual", message: msg });
-      toast.error(msg);
+      toast.add({ title: msg, type: "error" });
     };
     reader.readAsDataURL(file);
   };

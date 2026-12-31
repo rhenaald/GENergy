@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, Plus_Jakarta_Sans, Inter } from "next/font/google";
 import { QueryProvider } from "@/components/providers/QueryProvider";
-import { Toaster } from "@/components/ui/sonner";
+import { Toaster } from "@/components/ui/toast";
 import { GenbiProvider } from "@/context/GenbiContext";
 import "./globals.css";
 import { cn } from "@/lib/utils";
