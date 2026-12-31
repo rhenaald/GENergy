@@ -23,6 +23,7 @@ export interface User {
   nim: string;
   fullName: string;
   email: string;
+  password?: string;
   role: Role;
   divisionId: string;
   avatarInitials: string;

@@ -139,6 +139,15 @@ interface GenbiContextValue {
   ) => void;
   completeContentProject: (projectId: string) => void;
   addActivityRecord: (input: Omit<ActivityRecord, "id" | "userId" | "verified">) => void;
+  updateCurrentProfile: (input: {
+    fullName: string;
+    email: string;
+    prodi: string;
+  }) => void;
+  updateCurrentPassword: (
+    currentPassword: string,
+    newPassword: string
+  ) => { ok: boolean; error?: string };
   resetDemoData: () => void;
 }
 
@@ -191,6 +200,12 @@ export function GenbiProvider({ children }: { children: React.ReactNode }) {
       return {
         ok: false,
         error: "NPM tidak terdaftar pada sistem GenBI Unsil.",
+      };
+    }
+    if (found.password && found.password !== password) {
+      return {
+        ok: false,
+        error: "PIN / Password tidak sesuai.",
       };
     }
     setState((prev) => ({ ...prev, currentUserId: found.id }));
@@ -709,6 +724,51 @@ export function GenbiProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const updateCurrentProfile: GenbiContextValue["updateCurrentProfile"] = (
+    input
+  ) => {
+    const cleanName = input.fullName.trim();
+    if (!cleanName) return;
+    const parts = cleanName.split(/\s+/);
+    const initials = (
+      (parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? parts[0]?.[1] ?? "")
+    ).toUpperCase();
+
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === currentUser.id
+          ? {
+              ...u,
+              fullName: cleanName,
+              email: input.email.trim() || u.email,
+              prodi: input.prodi.trim() || u.prodi,
+              avatarInitials: initials || u.avatarInitials,
+            }
+          : u
+      ),
+    }));
+  };
+
+  const updateCurrentPassword: GenbiContextValue["updateCurrentPassword"] = (
+    currentPassword,
+    newPassword
+  ) => {
+    if (newPassword.trim().length < 6) {
+      return { ok: false, error: "Password baru minimal 6 karakter." };
+    }
+    if (currentUser.password && currentUser.password !== currentPassword) {
+      return { ok: false, error: "Password saat ini tidak sesuai." };
+    }
+    setState((prev) => ({
+      ...prev,
+      users: prev.users.map((u) =>
+        u.id === currentUser.id ? { ...u, password: newPassword } : u
+      ),
+    }));
+    return { ok: true };
+  };
+
   const resetDemoData = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(SEED_STATE);
@@ -748,6 +808,8 @@ export function GenbiProvider({ children }: { children: React.ReactNode }) {
         saveBmEvaluation,
         completeContentProject,
         addActivityRecord,
+        updateCurrentProfile,
+        updateCurrentPassword,
         resetDemoData,
       }}
     >
