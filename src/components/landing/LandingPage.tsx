@@ -15,6 +15,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Layers,
+  Menu,
   Minus,
   Plus,
   X,
@@ -176,6 +177,7 @@ export function LandingPage() {
   const [showOverlaySpecs, setShowOverlaySpecs] = useState(true);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState<string>("program");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
 
   const { scrollYProgress: heroProgress } = useScroll({
@@ -236,7 +238,84 @@ export function LandingPage() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF8] text-[#0F172A]">
-      {/* Sticky Scroll-Spy Top Bar */}
+      {/* Mobile Clean Sticky Navbar (Always visible on mobile) */}
+      <header className="sticky top-0 z-50 border-b border-slate-200/80 bg-[#FAFAF8]/95 backdrop-blur-md md:hidden">
+        <div className="flex items-center justify-between px-4 py-3">
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="flex items-center gap-2 cursor-pointer"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo-genbi-unsil.png"
+              alt="Logo GenBI Unsil"
+              className="h-7 w-7 object-contain"
+            />
+            <span className="text-base font-extrabold tracking-tight text-[#00338D]">
+              GENergy
+            </span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href={isAuthenticated ? "/portal" : "/login"}
+              className="group inline-flex items-center gap-2 rounded-full bg-[#00338D] py-1.5 pl-4 pr-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#E31E24]"
+            >
+              <span>{isAuthenticated ? "Portal" : "Masuk"}</span>
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#00338D] transition-transform group-hover:rotate-12 group-hover:text-[#E31E24]">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+            <button
+              type="button"
+              aria-label="Menu Navigasi"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 cursor-pointer"
+            >
+              {mobileMenuOpen ? (
+                <X className="h-4 w-4" />
+              ) : (
+                <Menu className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="overflow-hidden border-t border-slate-200/80 bg-[#FAFAF8]"
+            >
+              <div className="flex flex-col gap-1 px-4 py-3">
+                {NAV_SECTIONS.map((sec) => (
+                  <a
+                    key={sec.id}
+                    href={`#${sec.id}`}
+                    onClick={(e) => {
+                      handleNavClick(e, sec.id);
+                      setMobileMenuOpen(false);
+                    }}
+                    className={cn(
+                      "rounded-xl px-3 py-2 text-xs font-semibold transition-colors",
+                      activeSection === sec.id
+                        ? "bg-blue-50 text-[#00338D]"
+                        : "text-slate-700 hover:bg-slate-100"
+                    )}
+                  >
+                    {sec.label}
+                  </a>
+                ))}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* Desktop Sticky Scroll-Spy Top Bar */}
       <AnimatePresence>
         {scrolled && (
           <motion.div
@@ -244,7 +323,7 @@ export function LandingPage() {
             animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
             exit={{ y: -72, opacity: 0, filter: "blur(6px)" }}
             transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-            className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/80 bg-[#FAFAF8]/90 backdrop-blur-md"
+            className="fixed inset-x-0 top-0 z-50 hidden border-b border-slate-200/80 bg-[#FAFAF8]/90 backdrop-blur-md md:block"
           >
             <div className="mx-auto flex max-w-[1320px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
               <button
@@ -262,7 +341,7 @@ export function LandingPage() {
                 </span>
               </button>
 
-              <nav className="hidden items-center gap-7 text-xs font-semibold text-slate-600 md:flex">
+              <nav className="flex items-center gap-7 text-xs font-semibold text-slate-600">
                 {NAV_SECTIONS.map((sec) => {
                   const isAct = activeSection === sec.id;
                   return (
@@ -320,35 +399,35 @@ export function LandingPage() {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/45 to-slate-950/75" />
 
-          {/* Top Bar with Inverted Cutout Notches */}
-          <header className="relative z-20 flex items-start justify-between">
-            <div className="relative flex items-center gap-2 rounded-br-[22px] bg-[#FAFAF8] pb-2.5 pl-3 pr-4 pt-2 sm:gap-2.5 sm:rounded-br-[28px] sm:pb-3.5 sm:pl-6 sm:pr-7 sm:pt-3">
+          {/* Desktop Top Bar with Inverted Cutout Notches */}
+          <header className="relative z-20 hidden items-start justify-between md:flex">
+            <div className="relative flex items-center gap-2.5 rounded-br-[28px] bg-[#FAFAF8] pb-3.5 pl-6 pr-7 pt-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/images/logo-genbi-unsil.png"
                 alt="Logo GenBI Unsil"
-                className="h-8 w-8 object-contain sm:h-9 sm:w-9"
+                className="h-9 w-9 object-contain"
               />
-              <span className="text-base font-extrabold tracking-tight text-[#00338D] sm:text-lg">
+              <span className="text-lg font-extrabold tracking-tight text-[#00338D]">
                 GENergy
               </span>
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="pointer-events-none absolute -right-5 top-0 h-5 w-5 fill-[#FAFAF8] sm:-right-6 sm:h-6 sm:w-6"
+                className="pointer-events-none absolute -right-6 top-0 h-6 w-6 fill-[#FAFAF8]"
               >
                 <path d="M0 0h24C10.745 0 0 10.745 0 24V0z" />
               </svg>
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="pointer-events-none absolute -bottom-5 left-0 h-5 w-5 fill-[#FAFAF8] sm:-bottom-6 sm:h-6 sm:w-6"
+                className="pointer-events-none absolute -bottom-6 left-0 h-6 w-6 fill-[#FAFAF8]"
               >
                 <path d="M0 0h24C10.745 0 0 10.745 0 24V0z" />
               </svg>
             </div>
 
-            <nav className="hidden items-center gap-8 pt-4 text-xs font-semibold tracking-wide text-white/90 md:flex">
+            <nav className="flex items-center gap-8 pt-4 text-xs font-semibold tracking-wide text-white/90">
               {NAV_SECTIONS.map((sec) => (
                 <a
                   key={sec.id}
@@ -361,39 +440,34 @@ export function LandingPage() {
               ))}
             </nav>
 
-            <div className="relative flex items-center gap-1.5 rounded-bl-[22px] bg-[#FAFAF8] pb-2.5 pl-4 pr-3 pt-2 sm:gap-2 sm:rounded-bl-[28px] sm:pb-3.5 sm:pl-6 sm:pr-6 sm:pt-3">
+            <div className="relative flex items-center gap-2 rounded-bl-[28px] bg-[#FAFAF8] pb-3.5 pl-6 pr-6 pt-3">
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="pointer-events-none absolute -left-5 top-0 h-5 w-5 fill-[#FAFAF8] sm:-left-6 sm:h-6 sm:w-6"
+                className="pointer-events-none absolute -left-6 top-0 h-6 w-6 fill-[#FAFAF8]"
               >
                 <path d="M24 0H0c13.255 0 24 10.745 24 24V0z" />
               </svg>
               <svg
                 aria-hidden="true"
                 viewBox="0 0 24 24"
-                className="pointer-events-none absolute -bottom-5 right-0 h-5 w-5 fill-[#FAFAF8] sm:-bottom-6 sm:h-6 sm:w-6"
+                className="pointer-events-none absolute -bottom-6 right-0 h-6 w-6 fill-[#FAFAF8]"
               >
                 <path d="M24 0H0c13.255 0 24 10.745 24 24V0z" />
               </svg>
 
               <Link
                 href={isAuthenticated ? "/portal" : "/login"}
-                className="rounded-full bg-[#00338D] px-3.5 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-[#E31E24] sm:px-5 sm:py-2.5 sm:text-xs"
+                className="rounded-full bg-[#00338D] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#E31E24]"
               >
-                <span className="sm:hidden">
-                  {isAuthenticated ? "Portal" : "Masuk"}
-                </span>
-                <span className="hidden sm:inline">
-                  {isAuthenticated ? "Buka Portal" : "Masuk Portal"}
-                </span>
+                {isAuthenticated ? "Buka Portal" : "Masuk Portal"}
               </Link>
               <Link
                 href={isAuthenticated ? "/portal" : "/login"}
                 aria-label="Masuk Portal"
-                className="flex h-8 w-8 items-center justify-center rounded-full bg-[#00338D] text-white transition-transform hover:scale-105 hover:bg-[#E31E24] sm:h-9 sm:w-9"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00338D] text-white transition-transform hover:scale-105 hover:bg-[#E31E24]"
               >
-                <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <ArrowUpRight className="h-4 w-4" />
               </Link>
             </div>
           </header>

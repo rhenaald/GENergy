@@ -29,7 +29,7 @@ export const SEED_STATE: GenbiState = {
       fullName: "Nadia Putri Salsabila",
       email: "nadia.putri@unsil.ac.id",
       role: "admin",
-      divisionId: "div-medinkom",
+      divisionId: "div-branding",
       avatarInitials: "NP",
       points: 92,
       prodi: "Sistem Informasi",

@@ -4,13 +4,20 @@ import React, { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
   AlertCircle,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  BarChart3,
   Calendar,
   Check,
   CheckCircle2,
   ChevronDown,
+  ClipboardCheck,
+  Copy,
   ExternalLink,
   FileUp,
   Film,
+  Link2,
   PencilLine,
   Plus,
   Scale,
@@ -18,7 +25,9 @@ import {
   Send,
   Shuffle,
   Sparkles,
+  TrendingUp,
   Users,
+  Video,
   X,
 } from "lucide-react";
 import { useGenbi } from "@/context/GenbiContext";
@@ -32,26 +41,35 @@ import {
 import { ContentProject, ContentStatus } from "@/types/genbi";
 
 type ContentFilter = "all" | "mine" | "needs_review";
+type OmfcTab = "teams" | "review_bm" | "penilaian_bm" | "insight";
 
 const STEPS: { key: string; label: string }[] = [
-  { key: "team", label: "Team & Tema" },
-  { key: "brief", label: "Upload Brief" },
-  { key: "acc", label: "ACC Admin" },
-  { key: "content", label: "Submit Konten" },
+  { key: "tema", label: "Tema" },
+  { key: "konsep", label: "Konsep" },
+  { key: "produksi", label: "Produksi" },
+  { key: "review", label: "Review BM" },
+  { key: "final", label: "Final" },
+  { key: "insight", label: "Insight H+7" },
 ];
 
-function getStepIndex(status: ContentStatus): number {
-  switch (status) {
+function getStepIndex(cp: ContentProject): number {
+  switch (cp.status) {
     case "draft_brief":
     case "revision":
-      return 1;
     case "review_brief":
       return 2;
     case "brief_acc":
-      return 3;
-    case "content_submitted":
-    case "completed":
+      return cp.productionPresentIds && cp.productionPresentIds.length > 0
+        ? 4
+        : 3;
+    case "review_draft":
       return 4;
+    case "draft_approved":
+      return 5;
+    case "content_submitted":
+      return 6;
+    case "completed":
+      return 6;
   }
 }
 
@@ -73,15 +91,48 @@ export function ContentModule() {
     updateContentTheme,
     submitContentBrief,
     reviewContentBrief,
+    saveProductionAttendance,
+    submitDraftForReview,
+    reviewContentDraft,
     submitFinalContent,
-    completeContentProject,
+    submitContentInsight,
+    saveBmEvaluation,
   } = useGenbi();
 
   const isManager = canManageContent(currentUser);
 
+  const [omfcTab, setOmfcTab] = useState<OmfcTab>("teams");
+  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string | null>(
+    null
+  );
+  const [activeStage, setActiveStage] = useState<number>(2);
+  const [previewProjectId, setPreviewProjectId] = useState<string | null>(null);
+  const [copiedList, setCopiedList] = useState(false);
+  const [rosterSearch, setRosterSearch] = useState("");
   const [filter, setFilter] = useState<ContentFilter>("all");
   const [showCreate, setShowCreate] = useState(false);
   const [showBatch, setShowBatch] = useState(false);
+
+  // Workspace inline inputs
+  const [wsConceptText, setWsConceptText] = useState("");
+  const [wsPresentIds, setWsPresentIds] = useState<string[]>([]);
+  const [wsDraftLink, setWsDraftLink] = useState("");
+  const [wsFinalLink, setWsFinalLink] = useState("");
+  const [wsInsightLink, setWsInsightLink] = useState("");
+  const [wsReach, setWsReach] = useState("");
+  const [wsImpressions, setWsImpressions] = useState("");
+  const [wsEngagement, setWsEngagement] = useState("");
+  const [wsNotice, setWsNotice] = useState<string | null>(null);
+
+  // Penilaian BM state
+  const [evalProjectId, setEvalProjectId] = useState<string>(
+    state.contentProjects[0]?.id ?? ""
+  );
+  const [evalInsight, setEvalInsight] = useState(85);
+  const [evalQuality, setEvalQuality] = useState(85);
+  const [evalMaterial, setEvalMaterial] = useState(85);
+  const [evalTimeliness, setEvalTimeliness] = useState(100);
+  const [evalSavedNotice, setEvalSavedNotice] = useState<string | null>(null);
 
   // Batch Generator Form
   const [batchMode, setBatchMode] = useState<"team_count" | "per_team">("team_count");
@@ -421,31 +472,114 @@ export function ContentModule() {
   const statusBadge = (cp: ContentProject) => {
     switch (cp.status) {
       case "draft_brief":
-        return { label: "Menunggu Brief", cls: "bg-slate-100 text-slate-700" };
+        return { label: "Belum kirim konsep", cls: "bg-slate-100 text-slate-700" };
       case "review_brief":
         return {
-          label: "Review Admin",
+          label: "Konsep menunggu BM",
           cls: "bg-amber-50 text-amber-700 border border-amber-200",
         };
       case "revision":
         return {
-          label: "Revisi Brief",
+          label: "Revisi konsep/draft",
           cls: "bg-rose-50 text-rose-700 border border-rose-200",
         };
       case "brief_acc":
         return {
-          label: "Brief ACC",
+          label: "Sedang produksi",
+          cls: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+        };
+      case "review_draft":
+        return {
+          label: "Review link BM",
+          cls: "bg-amber-50 text-amber-700 border border-amber-200",
+        };
+      case "draft_approved":
+        return {
+          label: "Draft disetujui BM",
           cls: "bg-emerald-50 text-emerald-700 border border-emerald-200",
         };
       case "content_submitted":
         return {
-          label: "Konten Disubmit",
+          label: "Tayang · Menunggu H+7",
           cls: "bg-blue-50 text-[#00338D] border border-blue-200",
         };
       case "completed":
-        return { label: "Selesai", cls: "bg-emerald-600 text-white" };
+        return { label: "Insight terkumpul", cls: "bg-emerald-600 text-white" };
     }
   };
+
+  const openWorkspace = (cp: ContentProject) => {
+    setActiveWorkspaceId(cp.id);
+    setActiveStage(getStepIndex(cp));
+    setWsConceptText(cp.brief?.summary ?? "");
+    setWsPresentIds(cp.productionPresentIds ?? []);
+    setWsDraftLink(cp.draftReview?.previewLink ?? "");
+    setWsFinalLink(cp.submission?.contentLink ?? "");
+    setWsInsightLink(cp.insight?.screenshotLink ?? "");
+    setWsReach(cp.insight ? String(cp.insight.reach) : "");
+    setWsImpressions(cp.insight ? String(cp.insight.impressions) : "");
+    setWsEngagement(cp.insight ? String(cp.insight.engagement) : "");
+    setWsNotice(null);
+  };
+
+  const previewProject =
+    visibleProjects.find((cp) => cp.id === previewProjectId) ?? null;
+
+  const rosterFilteredProjects = filteredProjects.filter((cp) => {
+    const q = rosterSearch.trim().toLowerCase();
+    if (!q) return true;
+    const memberNames = state.users
+      .filter((u) => cp.memberIds.includes(u.id))
+      .map((u) => u.fullName.toLowerCase())
+      .join(" ");
+    return (
+      cp.teamName.toLowerCase().includes(q) ||
+      cp.theme.toLowerCase().includes(q) ||
+      memberNames.includes(q)
+    );
+  });
+
+  const activeWorkspace =
+    visibleProjects.find((cp) => cp.id === activeWorkspaceId) ?? null;
+
+  const conceptQueue = visibleProjects.filter(
+    (cp) => cp.status === "review_brief"
+  );
+  const draftQueue = visibleProjects.filter(
+    (cp) => cp.status === "review_draft"
+  );
+  const totalReviewQueue = conceptQueue.length + draftQueue.length;
+
+  const evalProject =
+    visibleProjects.find((cp) => cp.id === evalProjectId) ??
+    visibleProjects[0] ??
+    null;
+  const liveFinalScore = Number(
+    (
+      evalInsight * 0.3 +
+      evalQuality * 0.25 +
+      evalMaterial * 0.25 +
+      evalTimeliness * 0.2
+    ).toFixed(1)
+  );
+  const livePredicate =
+    liveFinalScore >= 80
+      ? "Sangat baik"
+      : liveFinalScore >= 75
+      ? "Baik"
+      : liveFinalScore >= 60
+      ? "Cukup"
+      : "Perlu evaluasi";
+
+  const totalReach = visibleProjects.reduce(
+    (sum, cp) => sum + (cp.insight?.reach ?? 0),
+    0
+  );
+  const totalImpressions = visibleProjects.reduce(
+    (sum, cp) => sum + (cp.insight?.impressions ?? 0),
+    0
+  );
+  const insightCount = visibleProjects.filter((cp) => Boolean(cp.insight)).length;
 
   return (
     <div className="space-y-5 sm:space-y-6">
@@ -457,12 +591,31 @@ export function ContentModule() {
           </h1>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">
             {isManager
-              ? "Bentuk team, tinjau brief konten, dan verifikasi hasil publikasi."
-              : "Kelola brief dan submit hasil produksi konten untuk team Anda."}
+              ? "Kelola tim, review konsep & draft konten, penilaian BM, dan rekap insight."
+              : "Alur kolaborasi: Konsep & Brief → Produksi & Presensi → Review BM → Tautan Final → Insight H+7."}
           </p>
         </div>
 
-        {isManager && (
+        {activeWorkspace ? (
+          <div className="shrink-0">
+            <select
+              value={activeWorkspace.id}
+              onChange={(e) => {
+                const next = visibleProjects.find(
+                  (p) => p.id === e.target.value
+                );
+                if (next) openWorkspace(next);
+              }}
+              className="rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-800 shadow-2xs focus:border-[#00338D] focus:outline-none"
+            >
+              {visibleProjects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.teamName} {p.theme ? `· ${p.theme}` : ""}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : isManager ? (
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
@@ -487,56 +640,60 @@ export function ContentModule() {
               <span>Bentuk Team</span>
             </button>
           </div>
-        )}
+        ) : null}
       </div>
 
-      {/* Minimalist Underline Filter Tabs (Manager Only) */}
-      {isManager && (
+      {/* OMFC Sub-Navigation Tabs (Hidden when inside a team workspace) */}
+      {!activeWorkspace && (
         <div className="flex items-center gap-5 border-b border-slate-200/80 overflow-x-auto no-scrollbar">
           {[
-            { id: "all" as const, label: "Semua Team", count: visibleProjects.length },
-            {
-              id: "mine" as const,
-              label: "Team Saya",
-              count: visibleProjects.filter((cp) =>
-                cp.memberIds.includes(currentUser.id)
-              ).length,
-            },
-            {
-              id: "needs_review" as const,
-              label: "Perlu Review",
-              count: visibleProjects.filter(
-                (cp) =>
-                  cp.status === "review_brief" ||
-                  cp.status === "content_submitted"
-              ).length,
-            },
+            { id: "teams" as const, label: "Tim & Alur Konten", badge: visibleProjects.length },
+            ...(isManager
+              ? [
+                  {
+                    id: "review_bm" as const,
+                    label: "Review BM",
+                    badge: totalReviewQueue,
+                  },
+                  {
+                    id: "penilaian_bm" as const,
+                    label: "Penilaian BM",
+                  },
+                ]
+              : []),
+            { id: "insight" as const, label: "Insight", badge: insightCount },
           ].map((tab) => {
-            const active = filter === tab.id;
+            const active = omfcTab === tab.id;
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setFilter(tab.id)}
+                onClick={() => setOmfcTab(tab.id)}
                 className={cn(
                   "relative flex shrink-0 items-center gap-1.5 pb-2.5 text-xs font-semibold transition-colors cursor-pointer",
-                  active ? "text-[#00338D]" : "text-slate-500 hover:text-slate-800"
+                  active
+                    ? "text-[#00338D]"
+                    : "text-slate-500 hover:text-slate-800"
                 )}
               >
                 <span>{tab.label}</span>
-                <span
-                  className={cn(
-                    "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold",
-                    active
-                      ? "bg-blue-50 text-[#00338D]"
-                      : "bg-slate-100 text-slate-500"
-                  )}
-                >
-                  {tab.count}
-                </span>
+                {typeof tab.badge === "number" && (
+                  <span
+                    className={cn(
+                      "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold",
+                      tab.id === "review_bm" && tab.badge > 0
+                        ? "bg-amber-100 text-amber-800"
+                        : active
+                        ? "bg-blue-50 text-[#00338D]"
+                        : "bg-slate-100 text-slate-500"
+                    )}
+                  >
+                    {tab.badge}
+                  </span>
+                )}
                 {active && (
                   <motion.div
-                    layoutId="content-underline"
+                    layoutId="omfc-main-tabs"
                     className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[#00338D]"
                     transition={{ type: "spring", stiffness: 500, damping: 35 }}
                   />
@@ -547,77 +704,142 @@ export function ContentModule() {
         </div>
       )}
 
-      {/* Content Project Cards */}
-      {filteredProjects.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center">
-          <Film className="mx-auto h-8 w-8 text-slate-300" />
-          <p className="mt-2.5 text-sm font-bold text-slate-700">
-            Belum ada team konten
-          </p>
-          <p className="mt-1 text-xs text-slate-500">
-            {isManager
-              ? "Klik 'Bentuk Team' untuk membuat proyek konten baru."
-              : "Anda belum tergabung dalam team konten aktif saat ini."}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {filteredProjects.map((cp) => {
-            const badge = statusBadge(cp);
-            const stepIndex = getStepIndex(cp.status);
-            const isMember = cp.memberIds.includes(currentUser.id);
-            const members = state.users.filter((u) =>
-              cp.memberIds.includes(u.id)
-            );
-            const hasTheme = Boolean(cp.theme && cp.theme.trim().length > 0);
+      {/* VIEW A: 6-STAGE OMFC WORKSPACE KELOMPOK */}
+      {activeWorkspace ? (
+        (() => {
+          const cp = activeWorkspace;
+          const badge = statusBadge(cp);
+          const stepIndex = getStepIndex(cp);
+          const members = state.users.filter((u) => cp.memberIds.includes(u.id));
+          const isMember = cp.memberIds.includes(currentUser.id) || isManager;
 
-            return (
-              <div
-                key={cp.id}
-                className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs transition-colors hover:border-slate-300"
-              >
-                {/* Top Badges + Points */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-bold text-[#00338D]">
-                      <Film className="h-3 w-3" />
+          return (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => setActiveWorkspaceId(null)}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#00338D] hover:underline cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Kembali ke Daftar Tim</span>
+                </button>
+
+                <span
+                  className={cn(
+                    "rounded-full px-3 py-1 text-[11px] font-bold",
+                    badge.cls
+                  )}
+                >
+                  {badge.label}
+                </span>
+              </div>
+
+              {/* Workspace Header + 6-Stage Stepper */}
+              <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
+                  <div>
+                    <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#00338D]">
                       {cp.teamName}
+                      {cp.weekLabel ? ` · ${cp.weekLabel}` : ""}
                     </span>
-                    <span
-                      className={cn(
-                        "rounded-full px-2.5 py-0.5 text-[11px] font-bold",
-                        badge.cls
-                      )}
-                    >
-                      {badge.label}
-                    </span>
+                    <h2 className="mt-1 text-xl font-extrabold text-slate-900">
+                      {cp.theme || "Tema belum ditentukan (menyusul)"}
+                    </h2>
+                    <p className="mt-1 text-xs text-slate-500">
+                      {cp.description ||
+                        "Ikuti 6 tahapan OMFC mulai dari konsep, produksi, review BM, hingga insight H+7."}
+                    </p>
                   </div>
-
-                  <span className="font-mono text-xs font-bold text-[#00338D]">
-                    +{cp.pointsReward} pts
-                  </span>
+                  <div className="text-left sm:text-right text-xs text-slate-500">
+                    <p>
+                      Deadline Brief:{" "}
+                      <strong className="text-slate-800">
+                        {cp.briefDeadline
+                          ? formatDateID(cp.briefDeadline)
+                          : "Menyusul"}
+                      </strong>
+                    </p>
+                    <p>
+                      Tayang / Final:{" "}
+                      <strong className="text-slate-800">
+                        {cp.contentDeadline
+                          ? formatDateID(cp.contentDeadline)
+                          : "Menyusul"}
+                      </strong>
+                    </p>
+                  </div>
                 </div>
 
-                {/* Theme & Description */}
-                <div className="mt-3 flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    {hasTheme ? (
-                      <h3 className="text-base font-bold text-slate-900 sm:text-lg">
-                        {cp.theme}
-                      </h3>
-                    ) : (
-                      <h3 className="text-base font-semibold italic text-slate-400 sm:text-lg">
-                        Tema belum ditentukan (menyusul)
-                      </h3>
-                    )}
-                    {cp.description && (
-                      <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                        {cp.description}
-                      </p>
-                    )}
-                  </div>
+                {/* Interactive 6-Stage Stepper (Only unlocked stages can be opened) */}
+                <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+                  {STEPS.map((st, idx) => {
+                    const num = idx + 1;
+                    const done = num < stepIndex || cp.status === "completed";
+                    const unlocked =
+                      num <= stepIndex || cp.status === "completed" || isManager;
+                    const selected = activeStage === num;
+                    return (
+                      <button
+                        key={st.key}
+                        type="button"
+                        disabled={!unlocked}
+                        onClick={() => unlocked && setActiveStage(num)}
+                        className={cn(
+                          "flex items-center gap-2 rounded-2xl border px-3 py-2 text-left text-[11px] font-semibold transition-all",
+                          selected
+                            ? "border-[#00338D] bg-blue-50 text-[#00338D] ring-2 ring-[#00338D]/15"
+                            : done
+                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-800 hover:border-emerald-300 cursor-pointer"
+                            : unlocked
+                            ? "border-blue-200 bg-white text-[#00338D] hover:bg-blue-50/40 cursor-pointer"
+                            : "border-slate-100 bg-[#FAFAF8] text-slate-400 opacity-65 cursor-not-allowed"
+                        )}
+                      >
+                        <span
+                          className={cn(
+                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                            selected
+                              ? "bg-[#00338D] text-white"
+                              : done
+                              ? "bg-emerald-600 text-white"
+                              : unlocked
+                              ? "bg-blue-100 text-[#00338D]"
+                              : "bg-slate-200 text-slate-500"
+                          )}
+                        >
+                          {done ? "✓" : unlocked ? num : "🔒"}
+                        </span>
+                        <span className="truncate">{st.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-                  {isManager && cp.status !== "completed" && (
+              {wsNotice && (
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+                  {wsNotice}
+                </div>
+              )}
+
+              {/* 2-Column Workspace Content + Sticky Anggota Kelompok Sidebar */}
+              <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+                <div className="space-y-4 lg:col-span-8">
+                  {/* 01: Tema umum & rincian */}
+                  {activeStage === 1 && (
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-400">
+                      01
+                    </span>
+                    <Sparkles className="h-4 w-4 text-[#00338D]" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Tema umum &amp; rincian
+                    </h3>
+                  </div>
+                  {isManager && (
                     <button
                       type="button"
                       onClick={() => {
@@ -636,255 +858,1289 @@ export function ContentModule() {
                       className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-[#FAFAF8] px-3 py-1 text-[11px] font-semibold text-slate-700 hover:border-[#00338D] hover:text-[#00338D] cursor-pointer"
                     >
                       <PencilLine className="h-3 w-3" />
-                      {hasTheme ? "Ubah Tema & Deadline" : "Atur Tema & Deadline"}
+                      <span>Atur Tema &amp; Deadline</span>
                     </button>
                   )}
                 </div>
 
-                {/* Deadlines & Members Compact Row */}
-                <div className="mt-4 flex flex-col gap-3 border-y border-slate-100 py-3 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Users className="mr-0.5 h-3.5 w-3.5 text-slate-400" />
+                <div className="mt-4 rounded-2xl border border-slate-100 bg-[#FAFAF8] p-4">
+                  <p className="text-base font-bold text-slate-900">
+                    {cp.theme || "Tema belum ditetapkan"}
+                  </p>
+                  {cp.description && (
+                    <p className="mt-1 text-xs text-slate-600">
+                      {cp.description}
+                    </p>
+                  )}
+                  <div className="mt-3 flex flex-wrap gap-1.5">
                     {members.map((m) => (
                       <span
                         key={m.id}
-                        className={cn(
-                          "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-medium",
-                          m.id === currentUser.id
-                            ? "border-blue-200 bg-blue-50 text-[#00338D] font-semibold"
-                            : "border-slate-200 bg-[#FAFAF8] text-slate-700"
-                        )}
+                        className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-700"
                       >
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[9px] font-bold text-slate-600">
-                          {m.avatarInitials}
-                        </span>
                         {m.fullName}
                       </span>
                     ))}
                   </div>
+                </div>
+              </div>
+                  )}
 
-                  <div className="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                    <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                      Brief:{" "}
-                      <strong className="text-slate-700">
-                        {cp.briefDeadline
-                          ? formatDateID(cp.briefDeadline)
-                          : "Menyusul"}
-                      </strong>
+              {/* 02: Konsep & brief */}
+                  {activeStage === 2 && (
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-400">
+                      02
                     </span>
-                    <span className="inline-flex items-center gap-1">
-                      Konten:{" "}
-                      <strong className="text-slate-700">
-                        {cp.contentDeadline
-                          ? formatDateID(cp.contentDeadline)
-                          : "Menyusul"}
-                      </strong>
-                    </span>
+                    <FileUp className="h-4 w-4 text-[#00338D]" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Konsep &amp; brief
+                    </h3>
                   </div>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {cp.status === "draft_brief"
+                      ? "Belum dikirim"
+                      : cp.status === "review_brief"
+                      ? "Menunggu BM"
+                      : cp.status === "revision"
+                      ? "Perlu revisi"
+                      : "Disetujui"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Ceritakan ide, format konten, hook, dan sumber yang akan
+                  dipakai. BM akan mengecek arah konsep sebelum produksi.
+                </p>
+
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    IDE KONTEN TIM
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={wsConceptText}
+                    onChange={(e) => setWsConceptText(e.target.value)}
+                    disabled={!isMember}
+                    placeholder="Contoh: Reels 30 detik tentang cara BI menjaga kestabilan rupiah — mulai dari hook, urutan cerita, hingga CTA..."
+                    className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-4 py-3 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                  />
                 </div>
 
-                {/* Compact 4-Stage Stepper */}
-                <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {STEPS.map((st, idx) => {
-                    const stepNum = idx + 1;
-                    const done =
-                      stepNum < stepIndex || cp.status === "completed";
-                    const current =
-                      stepNum === stepIndex && cp.status !== "completed";
+                {cp.status === "review_brief" && (
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-medium text-[#00338D]">
+                    Konsep terkirim — menunggu BM memberi keputusan.
+                  </div>
+                )}
+                {cp.status === "revision" && cp.adminFeedback && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-800">
+                    Catatan revisi BM: {cp.adminFeedback}
+                  </div>
+                )}
+                {(cp.status === "brief_acc" ||
+                  cp.status === "review_draft" ||
+                  cp.status === "draft_approved" ||
+                  cp.status === "content_submitted" ||
+                  cp.status === "completed") && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                    ✓ Konsep disetujui. Gas lanjut ke produksi!
+                  </div>
+                )}
+
+                {isMember && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!wsConceptText.trim()) return;
+                        submitContentBrief(cp.id, {
+                          summary: wsConceptText.trim(),
+                          targetPlatform: "Instagram Reels & Carousel",
+                        });
+                        setWsNotice("Konsep berhasil dikirim ke BM untuk direview.");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>Kirim konsep</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+                  )}
+
+              {/* 03: Produksi & presensi */}
+                  {activeStage === 3 && (
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-400">
+                      03
+                    </span>
+                    <Video className="h-4 w-4 text-[#00338D]" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Produksi &amp; presensi
+                    </h3>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {wsPresentIds.length}/{members.length} hadir
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Siapa yang hadir saat produksi? Pilih anggota yang terlibat.
+                </p>
+
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {members.map((m) => {
+                    const checked = wsPresentIds.includes(m.id);
                     return (
-                      <div
-                        key={st.key}
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() =>
+                          setWsPresentIds((prev) =>
+                            prev.includes(m.id)
+                              ? prev.filter((id) => id !== m.id)
+                              : [...prev, m.id]
+                          )
+                        }
                         className={cn(
-                          "flex items-center gap-2 rounded-2xl border px-3 py-2 text-[11px] font-semibold transition-colors",
-                          done
-                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
-                            : current
-                            ? "border-blue-200 bg-blue-50/80 text-[#00338D]"
-                            : "border-slate-100 bg-[#FAFAF8] text-slate-400"
+                          "flex items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-left text-xs transition-colors cursor-pointer",
+                          checked
+                            ? "border-[#00338D] bg-blue-50/70 text-[#00338D] font-semibold"
+                            : "border-slate-200 bg-[#FAFAF8] text-slate-700"
                         )}
                       >
                         <span
                           className={cn(
-                            "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
-                            done
-                              ? "bg-emerald-600 text-white"
-                              : current
-                              ? "bg-[#00338D] text-white"
-                              : "bg-slate-200 text-slate-500"
+                            "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                            checked
+                              ? "border-[#00338D] bg-[#00338D] text-white"
+                              : "border-slate-300 bg-white"
                           )}
                         >
-                          {done ? "✓" : stepNum}
+                          {checked && <Check className="h-3 w-3" />}
                         </span>
-                        <span className="truncate">{st.label}</span>
-                      </div>
+                        <span className="truncate">{m.fullName}</span>
+                      </button>
                     );
                   })}
                 </div>
 
-                {/* Brief Details (if uploaded) */}
-                {cp.brief && (
-                  <div className="mt-4 rounded-2xl border border-slate-200/80 bg-[#FAFAF8] p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <p className="text-xs font-bold text-slate-800">
-                        Brief Konten &bull; {cp.brief.targetPlatform}
-                      </p>
-                      {cp.brief.fileName && (
-                        <span className="font-mono text-[11px] text-slate-500">
-                          {cp.brief.fileName}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-700">
-                      {cp.brief.summary}
-                    </p>
-                    {cp.brief.refLink && (
-                      <a
-                        href={cp.brief.refLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#00338D] hover:underline"
-                      >
-                        <ExternalLink className="h-3 w-3" />
-                        Referensi Brief
-                      </a>
-                    )}
-                  </div>
-                )}
-
-                {/* Admin Feedback */}
-                {cp.adminFeedback && (
-                  <div
-                    className={cn(
-                      "mt-3 flex items-start gap-2 rounded-2xl border p-3.5 text-xs",
-                      cp.status === "revision"
-                        ? "border-rose-200 bg-rose-50 text-rose-800"
-                        : "border-emerald-200 bg-emerald-50 text-emerald-800"
-                    )}
-                  >
-                    {cp.status === "revision" ? (
-                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    ) : (
-                      <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-                    )}
-                    <div>
-                      <p className="font-bold">Catatan Admin:</p>
-                      <p className="mt-0.5">{cp.adminFeedback}</p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Final Content Submission Display */}
-                {cp.submission && (
-                  <div className="mt-3 rounded-2xl border border-blue-200 bg-blue-50/50 p-4">
-                    <p className="text-xs font-bold text-[#00338D]">
-                      Hasil Konten Final
-                    </p>
-                    {cp.submission.caption && (
-                      <p className="mt-1 text-xs text-slate-700">
-                        {cp.submission.caption}
-                      </p>
-                    )}
-                    <div className="mt-2 flex flex-wrap items-center gap-3">
-                      <a
-                        href={cp.submission.contentLink}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#00338D] hover:underline"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" />
-                        {cp.submission.contentLink}
-                      </a>
-                      {cp.submission.fileName && (
-                        <span className="font-mono text-[11px] text-slate-500">
-                          {cp.submission.fileName}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Action Triggers */}
-                {(((isMember || isManager) &&
-                  (cp.status === "draft_brief" ||
-                    cp.status === "revision" ||
-                    cp.status === "brief_acc")) ||
-                  (isManager &&
-                    (cp.status === "review_brief" ||
-                      cp.status === "content_submitted"))) && (
-                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">
-                    {(isMember || isManager) &&
-                      (cp.status === "draft_brief" ||
-                        cp.status === "revision") && (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenBriefId(cp.id);
-                            setBriefSummary(cp.brief?.summary ?? "");
-                            setBriefPlatform(
-                              cp.brief?.targetPlatform ??
-                                "Instagram Reels & Carousel"
-                            );
-                            setBriefRef(cp.brief?.refLink ?? "");
-                            setBriefFile(cp.brief?.fileName ?? "");
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00266B] cursor-pointer"
-                        >
-                          <FileUp className="h-3.5 w-3.5" />
-                          {cp.status === "revision"
-                            ? "Upload Revisi Brief"
-                            : "Upload Brief Konten"}
-                        </button>
-                      )}
-
-                    {isManager && cp.status === "review_brief" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenReviewId(cp.id);
-                          setReviewFeedback(
-                            "Brief disetujui! Silakan lanjutkan ke tahap produksi konten."
-                          );
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2 text-xs font-semibold text-white hover:bg-amber-600 cursor-pointer"
-                      >
-                        Review &amp; ACC Brief
-                      </button>
-                    )}
-
-                    {(isMember || isManager) && cp.status === "brief_acc" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setOpenContentId(cp.id);
-                          setContentLink("");
-                          setContentCaption("");
-                          setContentFile("");
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-700 cursor-pointer"
-                      >
-                        <Send className="h-3.5 w-3.5" />
-                        Submit Konten Final
-                      </button>
-                    )}
-
-                    {isManager && cp.status === "content_submitted" && (
-                      <button
-                        type="button"
-                        onClick={() => completeContentProject(cp.id)}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-4 py-2 text-xs font-semibold text-white hover:bg-[#00266B] cursor-pointer"
-                      >
-                        <CheckCircle2 className="h-3.5 w-3.5" />
-                        Tandai Selesai (+{cp.pointsReward} Poin)
-                      </button>
-                    )}
+                {isMember && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        saveProductionAttendance(cp.id, wsPresentIds);
+                        setWsNotice(
+                          `Presensi produksi disimpan (${wsPresentIds.length} anggota hadir).`
+                        );
+                        if (wsPresentIds.length > 0) setActiveStage(4);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+                    >
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>Simpan presensi &amp; produksi</span>
+                    </button>
                   </div>
                 )}
               </div>
-            );
-          })}
+                  )}
+
+              {/* 04: Review link konten */}
+                  {activeStage === 4 && (
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-400">
+                      04
+                    </span>
+                    <ClipboardCheck className="h-4 w-4 text-[#00338D]" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Review link konten
+                    </h3>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {cp.status === "review_draft"
+                      ? "Menunggu review"
+                      : cp.status === "draft_approved" ||
+                        cp.status === "content_submitted" ||
+                        cp.status === "completed"
+                      ? "Disetujui BM"
+                      : "Belum dikirim"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Kirim link draft atau preview (Google Drive / IG) ke BM. Jangan
+                  kirim link final sebelum status review disetujui.
+                </p>
+
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    LINK PREVIEW / DRAFT
+                  </label>
+                  <input
+                    value={wsDraftLink}
+                    onChange={(e) => setWsDraftLink(e.target.value)}
+                    disabled={!isMember}
+                    placeholder="https://drive.google.com/... atau link preview"
+                    className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-4 py-2.5 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                {cp.status === "review_draft" && (
+                  <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2 text-xs font-medium text-[#00338D]">
+                    Terkirim — menunggu pengecekan BM.
+                  </div>
+                )}
+                {(cp.status === "draft_approved" ||
+                  cp.status === "content_submitted" ||
+                  cp.status === "completed") && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                    ✓ Draft disetujui BM. Sekarang unggah link final setelah
+                    tayang.
+                  </div>
+                )}
+
+                {isMember && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!wsDraftLink.trim()) return;
+                        submitDraftForReview(cp.id, wsDraftLink.trim());
+                        setWsNotice("Link draft dikirim untuk review BM.");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      <span>Kirim untuk review</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+                  )}
+
+              {/* 05: Tautan final */}
+                  {activeStage === 5 && (
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-400">
+                      05
+                    </span>
+                    <Link2 className="h-4 w-4 text-[#00338D]" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Tautan final
+                    </h3>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {cp.submission ? "Sudah tayang" : "Belum tayang"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Setelah disetujui BM dan tayang di Instagram, kirim URL post
+                  final sebagai bukti.
+                </p>
+
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    LINK POST INSTAGRAM
+                  </label>
+                  <input
+                    value={wsFinalLink}
+                    onChange={(e) => setWsFinalLink(e.target.value)}
+                    disabled={!isMember}
+                    placeholder="https://instagram.com/p/..."
+                    className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-4 py-2.5 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                {cp.submission && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                    ✓ Konten tayang · insight wajib dikirim H+7.
+                  </div>
+                )}
+
+                {isMember && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!wsFinalLink.trim()) return;
+                        submitFinalContent(cp.id, {
+                          contentLink: wsFinalLink.trim(),
+                          caption: cp.theme || cp.teamName,
+                        });
+                        setWsNotice(
+                          "Link post final berhasil dikirim! Jangan lupa input Insight H+7."
+                        );
+                        setActiveStage(6);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+                    >
+                      <span>Kirim link final</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+                  )}
+
+              {/* 06: Insight konten · H+7 */}
+                  {activeStage === 6 && (
+                    <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-slate-400">
+                      06
+                    </span>
+                    <TrendingUp className="h-4 w-4 text-[#00338D]" />
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Insight konten &middot; H+7
+                    </h3>
+                  </div>
+                  <span className="text-xs font-semibold text-slate-500">
+                    {cp.insight ? "Insight terkumpul" : "Menunggu H+7"}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Kumpulkan insight H+7 (Reach, Impresi, Engagement) dan link
+                  screenshot sebagai bahan evaluasi tim &amp; konten.
+                </p>
+
+                <div>
+                  <label className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    LINK SCREENSHOT / FILE INSIGHT (OPSIONAL)
+                  </label>
+                  <input
+                    value={wsInsightLink}
+                    onChange={(e) => setWsInsightLink(e.target.value)}
+                    disabled={!isMember}
+                    placeholder="https://drive.google.com/file/d/..."
+                    className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-4 py-2.5 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700">
+                      Reach
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={wsReach}
+                      onChange={(e) => setWsReach(e.target.value)}
+                      disabled={!isMember}
+                      placeholder="15000"
+                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700">
+                      Impresi
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={wsImpressions}
+                      onChange={(e) => setWsImpressions(e.target.value)}
+                      disabled={!isMember}
+                      placeholder="12150"
+                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-xs font-semibold text-slate-700">
+                      Engagement
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      value={wsEngagement}
+                      onChange={(e) => setWsEngagement(e.target.value)}
+                      disabled={!isMember}
+                      placeholder="684"
+                      className="mt-1 w-full rounded-2xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-xs text-slate-900 focus:border-[#00338D] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                {cp.insight && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-xs font-semibold text-emerald-800">
+                    ✓ Insight H+7 terkumpul ({cp.insight.reach.toLocaleString("id-ID")} reach ·{" "}
+                    {cp.insight.impressions.toLocaleString("id-ID")} impresi ·{" "}
+                    {cp.insight.engagement.toLocaleString("id-ID")} engagement).
+                  </div>
+                )}
+
+                {isMember && (
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        submitContentInsight(cp.id, {
+                          screenshotLink: wsInsightLink.trim() || undefined,
+                          reach: Number(wsReach) || 0,
+                          impressions: Number(wsImpressions) || 0,
+                          engagement: Number(wsEngagement) || 0,
+                        });
+                        setWsNotice(
+                          `Insight H+7 berhasil dikirim! (+${cp.pointsReward} poin keaktifan untuk anggota tim)`
+                        );
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+                    >
+                      <span>Kirim insight</span>
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+              </div>
+                  )}
+                </div>
+
+                {/* Right Sidebar: ANGGOTA KELOMPOK */}
+                <aside className="lg:col-span-4">
+                  <div className="sticky top-24 rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                        ANGGOTA KELOMPOK
+                      </span>
+                      <span className="text-[11px] font-semibold text-slate-500">
+                        {members.length} orang
+                      </span>
+                    </div>
+                    <p className="text-sm font-bold text-slate-900">
+                      {cp.teamName}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pb-1">
+                      {members.map((m) => (
+                        <span
+                          key={m.id}
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-[#00338D]"
+                          title={m.fullName}
+                        >
+                          {m.avatarInitials}
+                        </span>
+                      ))}
+                    </div>
+
+                    <div className="space-y-1.5 border-t border-slate-100 pt-3">
+                      {members.map((m) => (
+                        <div
+                          key={m.id}
+                          className="flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-xs hover:bg-[#FAFAF8]"
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-bold text-slate-700">
+                              {m.avatarInitials}
+                            </span>
+                            <span className="truncate font-medium text-slate-800">
+                              {m.fullName}
+                            </span>
+                          </div>
+                          {m.id === currentUser.id && (
+                            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold text-[#00338D]">
+                              kamu
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </aside>
+              </div>
+            </div>
+          );
+        })()
+      ) : omfcTab === "review_bm" && isManager ? (
+        /* VIEW B: REVIEW BM (Antrean Konsep + Review Konten) */
+        <div className="space-y-6">
+          {/* 01 · SEBELUM PRODUKSI */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                01 &middot; Antrean Konsep{" "}
+                <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[11px] text-amber-800">
+                  {conceptQueue.length}
+                </span>
+              </h2>
+              <span className="text-[11px] text-slate-500">
+                Periksa hook, format, CTA, dan sumber
+              </span>
+            </div>
+
+            {conceptQueue.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-8 text-center text-xs text-slate-400">
+                Antrean konsep kosong — semua konsep sudah ditinjau.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {conceptQueue.map((cp) => (
+                  <div
+                    key={cp.id}
+                    className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#00338D]">
+                          {cp.teamName}
+                        </p>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          {cp.theme || "Tema menyusul"}
+                        </h3>
+                      </div>
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                        Menunggu
+                      </span>
+                    </div>
+
+                    <blockquote className="rounded-2xl border border-slate-100 bg-[#FAFAF8] p-3.5 text-xs italic text-slate-700">
+                      &ldquo;{cp.brief?.summary}&rdquo;
+                    </blockquote>
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openWorkspace(cp)}
+                        className="text-xs font-semibold text-[#00338D] hover:underline cursor-pointer"
+                      >
+                        Buka workspace tim &rarr;
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reviewContentBrief(
+                              cp.id,
+                              "revision",
+                              "Mohon perbaiki alur konsep dan CTA."
+                            )
+                          }
+                          className="rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                        >
+                          Minta revisi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reviewContentBrief(
+                              cp.id,
+                              "brief_acc",
+                              "Konsep disetujui! Gas lanjut ke produksi."
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-[#00338D] px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600 cursor-pointer"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Setujui</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* 02 · SEBELUM TAYANG */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-slate-900">
+                02 &middot; Review Konten (Draft / Preview){" "}
+                <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 font-mono text-[11px] text-amber-800">
+                  {draftQueue.length}
+                </span>
+              </h2>
+              <span className="text-[11px] text-slate-500">
+                Pastikan konten siap dilihat publik
+              </span>
+            </div>
+
+            {draftQueue.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-8 text-center text-xs text-slate-400">
+                Belum ada link draft untuk direview.
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {draftQueue.map((cp) => (
+                  <div
+                    key={cp.id}
+                    className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs space-y-3"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-bold text-[#00338D]">
+                          {cp.teamName}
+                        </p>
+                        <h3 className="text-sm font-bold text-slate-900">
+                          {cp.theme || "Tema menyusul"}
+                        </h3>
+                      </div>
+                      <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700">
+                        Menunggu
+                      </span>
+                    </div>
+
+                    {cp.draftReview?.previewLink && (
+                      <a
+                        href={cp.draftReview.previewLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-xs font-semibold text-[#00338D] hover:underline"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" />
+                        <span>{cp.draftReview.previewLink}</span>
+                      </a>
+                    )}
+
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => openWorkspace(cp)}
+                        className="text-xs font-semibold text-[#00338D] hover:underline cursor-pointer"
+                      >
+                        Buka workspace tim &rarr;
+                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reviewContentDraft(
+                              cp.id,
+                              "brief_acc",
+                              "Mohon perbaiki visual/audio pada draft."
+                            )
+                          }
+                          className="rounded-full border border-rose-200 bg-rose-50 px-4 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 cursor-pointer"
+                        >
+                          Minta revisi
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            reviewContentDraft(
+                              cp.id,
+                              "draft_approved",
+                              "Draft disetujui BM. Silakan upload link final."
+                            )
+                          }
+                          className="inline-flex items-center gap-1 rounded-full bg-[#00338D] px-4 py-1.5 text-xs font-semibold text-white hover:bg-emerald-600 cursor-pointer"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          <span>Setujui</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      ) : omfcTab === "penilaian_bm" && isManager ? (
+        /* VIEW C: PENILAIAN BM (30% Insight + 25% Kualitas + 25% Materi + 20% Ketepatan) */
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  INPUT NILAI BM
+                </p>
+                <h2 className="text-base font-bold text-slate-900">
+                  {evalProject?.teamName ?? "Pilih Kelompok"}
+                </h2>
+              </div>
+              <select
+                value={evalProject?.id ?? ""}
+                onChange={(e) => {
+                  const next = visibleProjects.find(
+                    (p) => p.id === e.target.value
+                  );
+                  setEvalProjectId(e.target.value);
+                  setEvalSavedNotice(null);
+                  if (next?.bmEvaluation) {
+                    setEvalInsight(next.bmEvaluation.insightScore);
+                    setEvalQuality(next.bmEvaluation.qualityScore);
+                    setEvalMaterial(next.bmEvaluation.materialScore);
+                    setEvalTimeliness(next.bmEvaluation.timelinessScore);
+                  }
+                }}
+                className="rounded-full border border-slate-200 bg-[#FAFAF8] px-3.5 py-2 text-xs font-semibold text-slate-700"
+              >
+                {visibleProjects.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.teamName} {p.theme ? `— ${p.theme}` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <p className="rounded-2xl bg-[#FAFAF8] px-3.5 py-2 text-[11px] text-slate-500">
+              Rumus nilai akhir: <strong>Insight/viral × 30%</strong> +{" "}
+              <strong>Kualitas konten × 25%</strong> +{" "}
+              <strong>Kesesuaian materi × 25%</strong> +{" "}
+              <strong>Ketepatan waktu × 20%</strong>.
+            </p>
+
+            <div className="space-y-3">
+              {[
+                {
+                  label: "Insight / viral",
+                  sub: "Nilai indikator menurut data insight & performa konten",
+                  weight: "30%",
+                  val: evalInsight,
+                  setVal: setEvalInsight,
+                },
+                {
+                  label: "Kualitas konten",
+                  sub: "Nilai kualitas produksi dan penyajian konten",
+                  weight: "25%",
+                  val: evalQuality,
+                  setVal: setEvalQuality,
+                },
+                {
+                  label: "Kesesuaian materi",
+                  sub: "Nilai akurasi serta kesesuaian materi dengan tema",
+                  weight: "25%",
+                  val: evalMaterial,
+                  setVal: setEvalMaterial,
+                },
+              ].map((row) => (
+                <div
+                  key={row.label}
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-[#FAFAF8] p-3.5"
+                >
+                  <div>
+                    <p className="text-xs font-bold text-slate-900">
+                      {row.label}
+                    </p>
+                    <p className="text-[11px] text-slate-500">{row.sub}</p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      max={100}
+                      value={row.val}
+                      onChange={(e) =>
+                        row.setVal(
+                          Math.min(100, Math.max(0, Number(e.target.value) || 0))
+                        )
+                      }
+                      className="w-16 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-center font-mono text-xs font-bold text-slate-900"
+                    />
+                    <span className="font-mono text-xs font-bold text-slate-500">
+                      {row.weight}
+                    </span>
+                  </div>
+                </div>
+              ))}
+
+              {/* Ketepatan waktu (20%) */}
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-[#FAFAF8] p-3.5">
+                <div>
+                  <p className="text-xs font-bold text-slate-900">
+                    Ketepatan waktu
+                  </p>
+                  <p className="text-[11px] text-slate-500">
+                    Tepat waktu 100 · Terlambat 80 · Tidak mengumpulkan 0
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <select
+                    value={evalTimeliness}
+                    onChange={(e) => setEvalTimeliness(Number(e.target.value))}
+                    className="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-slate-900"
+                  >
+                    <option value={100}>100 (Tepat waktu)</option>
+                    <option value={80}>80 (Terlambat)</option>
+                    <option value={0}>0 (Tidak kumpul)</option>
+                  </select>
+                  <span className="font-mono text-xs font-bold text-slate-500">
+                    20%
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {evalSavedNotice && (
+              <p className="text-xs font-semibold text-emerald-700">
+                {evalSavedNotice}
+              </p>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={!evalProject}
+                onClick={() => {
+                  if (!evalProject) return;
+                  saveBmEvaluation(evalProject.id, {
+                    insightScore: evalInsight,
+                    qualityScore: evalQuality,
+                    materialScore: evalMaterial,
+                    timelinessScore: evalTimeliness,
+                  });
+                  setEvalSavedNotice(
+                    `Nilai BM untuk ${evalProject.teamName} tersimpan (${liveFinalScore} — ${livePredicate}).`
+                  );
+                }}
+                className="rounded-full bg-[#00338D] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+              >
+                Simpan Nilai BM
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xs space-y-4 lg:col-span-5">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              HASIL KELOMPOK
+            </p>
+            <div className="rounded-2xl bg-[#00338D] p-5 text-white">
+              <p className="text-xs text-blue-100">Nilai Akhir Kalkulasi</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="font-mono text-4xl font-extrabold">
+                  {liveFinalScore}
+                </span>
+                <span className="text-xs font-bold text-blue-200">/ 100</span>
+              </div>
+              <span className="mt-3 inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">
+                Predikat: {livePredicate}
+              </span>
+            </div>
+
+            <div className="rounded-2xl border border-slate-100 bg-[#FAFAF8] p-4 text-xs text-slate-600 space-y-1.5">
+              <p className="font-bold text-slate-800">Ambang Predikat:</p>
+              <p>&bull; Sangat baik: &ge; 80</p>
+              <p>&bull; Baik: &ge; 75</p>
+              <p>&bull; Cukup: &ge; 60</p>
+              <p>&bull; Perlu evaluasi: &lt; 60</p>
+            </div>
+          </div>
+        </div>
+      ) : omfcTab === "insight" ? (
+        /* VIEW D: REKAP INSIGHT OMFC */
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="rounded-3xl bg-[#00338D] p-5 text-white shadow-sm">
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-blue-200">
+                TOTAL REACH &middot; DATA TERKUMPUL
+              </p>
+              <p className="mt-2 font-mono text-3xl font-extrabold">
+                {totalReach.toLocaleString("id-ID")}
+              </p>
+              <p className="mt-1 text-[11px] text-blue-100">
+                Akun unik tercapai
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+              <p className="text-xs font-semibold text-slate-500">
+                Total Impresi
+              </p>
+              <p className="mt-2 font-mono text-3xl font-extrabold text-slate-900">
+                {totalImpressions.toLocaleString("id-ID")}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Dari tim yang masuk insight
+              </p>
+            </div>
+
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+              <p className="text-xs font-semibold text-slate-500">
+                Insight Diterima
+              </p>
+              <p className="mt-2 font-mono text-3xl font-extrabold text-emerald-600">
+                {insightCount} / {visibleProjects.length}
+              </p>
+              <p className="mt-1 text-[11px] text-slate-500">
+                Target pengumpulan H+7
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs lg:col-span-7 space-y-3">
+              <h3 className="text-sm font-bold text-slate-900">
+                Rekap Insight Per Kelompok
+              </h3>
+              {insightCount === 0 ? (
+                <div className="rounded-2xl border border-dashed border-slate-200 bg-[#FAFAF8] py-8 text-center text-xs text-slate-400">
+                  Belum ada insight H+7 yang masuk. Buka salah satu tim untuk
+                  mengisi form insight.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {visibleProjects
+                    .filter((cp) => Boolean(cp.insight))
+                    .map((cp) => (
+                      <div
+                        key={cp.id}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/70 bg-[#FAFAF8] p-3.5"
+                      >
+                        <div>
+                          <p className="text-xs font-bold text-[#00338D]">
+                            {cp.teamName}
+                          </p>
+                          <p className="text-xs font-semibold text-slate-800">
+                            {cp.theme || "Tema menyusul"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-3 font-mono text-xs">
+                          <span>
+                            Reach:{" "}
+                            <strong>
+                              {cp.insight?.reach.toLocaleString("id-ID")}
+                            </strong>
+                          </span>
+                          <span>
+                            Impresi:{" "}
+                            <strong>
+                              {cp.insight?.impressions.toLocaleString("id-ID")}
+                            </strong>
+                          </span>
+                          <span>
+                            Eng:{" "}
+                            <strong>
+                              {cp.insight?.engagement.toLocaleString("id-ID")}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+
+            <div className="rounded-3xl border border-slate-200/80 bg-white p-5 shadow-2xs lg:col-span-5 space-y-3">
+              <div className="flex items-center gap-2">
+                <BarChart3 className="h-4 w-4 text-[#00338D]" />
+                <h3 className="text-sm font-bold text-slate-900">
+                  Indikator Penilaian BM
+                </h3>
+              </div>
+              <div className="space-y-2.5 text-xs">
+                {[
+                  { label: "Insight / viral", pct: 30 },
+                  { label: "Kualitas konten", pct: 25 },
+                  { label: "Kesesuaian materi", pct: 25 },
+                  { label: "Ketepatan waktu", pct: 20 },
+                ].map((ind) => (
+                  <div key={ind.label}>
+                    <div className="flex justify-between font-semibold text-slate-700">
+                      <span>{ind.label}</span>
+                      <span className="font-mono text-[#00338D]">
+                        {ind.pct}%
+                      </span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                      <div
+                        style={{ width: `${ind.pct * 2.5}%` }}
+                        className="h-full rounded-full bg-[#00338D]"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* VIEW E: TIM & ALUR KONTEN (Roster Search + Row Cards matching Design Brief Page 2) */
+        <div className="space-y-4">
+          {isManager && (
+            <div className="flex items-center gap-5 border-b border-slate-200/80 overflow-x-auto no-scrollbar">
+              {[
+                {
+                  id: "all" as const,
+                  label: "Semua Team",
+                  count: visibleProjects.length,
+                },
+                {
+                  id: "mine" as const,
+                  label: "Team Saya",
+                  count: visibleProjects.filter((cp) =>
+                    cp.memberIds.includes(currentUser.id)
+                  ).length,
+                },
+                {
+                  id: "needs_review" as const,
+                  label: "Perlu Review BM",
+                  count: totalReviewQueue,
+                },
+              ].map((tab) => {
+                const active = filter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setFilter(tab.id)}
+                    className={cn(
+                      "relative flex shrink-0 items-center gap-1.5 pb-2.5 text-xs font-semibold transition-colors cursor-pointer",
+                      active
+                        ? "text-[#00338D]"
+                        : "text-slate-500 hover:text-slate-800"
+                    )}
+                  >
+                    <span>{tab.label}</span>
+                    <span
+                      className={cn(
+                        "rounded-full px-1.5 py-0.5 font-mono text-[10px] font-bold",
+                        active
+                          ? "bg-blue-50 text-[#00338D]"
+                          : "bg-slate-100 text-slate-500"
+                      )}
+                    >
+                      {tab.count}
+                    </span>
+                    {active && (
+                      <motion.div
+                        layoutId="content-underline"
+                        className="absolute right-0 bottom-0 left-0 h-0.5 rounded-full bg-[#00338D]"
+                        transition={{
+                          type: "spring",
+                          stiffness: 500,
+                          damping: 35,
+                        }}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Roster Search Bar (Page 2 style) */}
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <input
+                type="text"
+                value={rosterSearch}
+                onChange={(e) => setRosterSearch(e.target.value)}
+                placeholder="Cari nama anggota atau tema..."
+                className="w-full rounded-2xl border border-slate-200 bg-white py-2.5 pr-10 pl-11 text-xs text-slate-900 shadow-2xs focus:border-[#00338D] focus:outline-none sm:text-sm"
+              />
+              {rosterSearch && (
+                <button
+                  type="button"
+                  onClick={() => setRosterSearch("")}
+                  aria-label="Hapus pencarian"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+            <span className="shrink-0 font-mono text-[11px] font-semibold text-slate-500">
+              {rosterFilteredProjects.length} kelompok
+            </span>
+          </div>
+
+          {/* Roster Row Cards (Page 2 style) */}
+          {rosterFilteredProjects.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-slate-200 bg-white p-10 text-center">
+              <Film className="mx-auto h-8 w-8 text-slate-300" />
+              <p className="mt-2.5 text-sm font-bold text-slate-700">
+                Belum ada kelompok yang cocok
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                {isManager
+                  ? "Klik 'Bentuk Team' atau 'Generate Banyak Team' untuk membuat kelompok baru."
+                  : "Coba kata kunci lain atau tunggu pembagian kelompok dari BM."}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {rosterFilteredProjects.map((cp, idx) => {
+                const badge = statusBadge(cp);
+                const members = state.users.filter((u) =>
+                  cp.memberIds.includes(u.id)
+                );
+                const klpNumber = String(idx + 1).padStart(2, "0");
+                const previewNames = members
+                  .slice(0, 3)
+                  .map((m) => m.fullName)
+                  .join(" · ");
+                const extraCount = Math.max(0, members.length - 3);
+
+                return (
+                  <div
+                    key={cp.id}
+                    onClick={() => {
+                      setCopiedList(false);
+                      setPreviewProjectId(cp.id);
+                    }}
+                    className="group flex flex-col justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs transition-all hover:border-[#00338D]/40 hover:shadow-sm sm:flex-row sm:items-center cursor-pointer"
+                  >
+                    <div className="flex min-w-0 items-start gap-3.5 sm:items-center">
+                      <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-blue-50 text-[#00338D]">
+                        <span className="font-mono text-[9px] font-bold uppercase leading-none text-blue-500">
+                          KLP
+                        </span>
+                        <span className="mt-0.5 font-mono text-base font-extrabold leading-none">
+                          {klpNumber}
+                        </span>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="truncate text-sm font-bold text-slate-900">
+                            {cp.theme || `${cp.teamName} (Tema menyusul)`}
+                          </h3>
+                          <span className="font-mono text-[10px] font-bold uppercase text-slate-400">
+                            {cp.teamName}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-slate-500">
+                          {cp.briefDeadline
+                            ? `Brief: ${formatDateID(cp.briefDeadline)}`
+                            : "Brief menyusul"}
+                          {cp.bmEvaluation
+                            ? ` · Nilai BM: ${cp.bmEvaluation.finalScore}`
+                            : ""}
+                        </p>
+                        <p className="mt-1 truncate text-xs text-slate-600">
+                          <Users className="mr-1 inline h-3 w-3 text-slate-400" />
+                          {previewNames}
+                          {extraCount > 0 ? ` + ${extraCount} anggota` : ""}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                      <div className="text-left sm:text-right">
+                        <p className="text-xs font-bold text-slate-900">
+                          {cp.contentDeadline
+                            ? formatDateID(cp.contentDeadline)
+                            : "Jadwal menyusul"}
+                        </p>
+                        <span
+                          className={cn(
+                            "mt-1 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold",
+                            badge.cls
+                          )}
+                        >
+                          {badge.label}
+                        </span>
+                      </div>
+                      <ArrowUpRight className="h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#00338D]" />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       )}
+
+      {/* Team Preview Modal (Page 3 Top style: Member list + Salin daftar + Buka alur tim) */}
+      <ResponsiveModal
+        open={Boolean(previewProject)}
+        onClose={() => setPreviewProjectId(null)}
+        title={previewProject?.theme || previewProject?.teamName || "Detail Kelompok"}
+        subtitle={
+          previewProject
+            ? `${previewProject.teamName} • ${
+                previewProject.contentDeadline
+                  ? `Posting ${formatDateID(previewProject.contentDeadline)}`
+                  : "Jadwal tayang menyusul"
+              }`
+            : undefined
+        }
+      >
+        {previewProject && (
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              {state.users
+                .filter((u) => previewProject.memberIds.includes(u.id))
+                .map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-100 bg-[#FAFAF8] px-3 py-2 text-xs"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-blue-50 text-[10px] font-bold text-[#00338D]">
+                        {m.avatarInitials}
+                      </span>
+                      <span className="font-semibold text-slate-800">
+                        {m.fullName}
+                      </span>
+                    </div>
+                    {m.id === currentUser.id && (
+                      <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-[#00338D]">
+                        kamu
+                      </span>
+                    )}
+                  </div>
+                ))}
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const names = state.users
+                      .filter((u) => previewProject.memberIds.includes(u.id))
+                      .map((m) => m.fullName)
+                      .join(", ");
+                    navigator.clipboard?.writeText(
+                      `${previewProject.teamName}: ${names}`
+                    );
+                    setCopiedList(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <Copy className="h-3.5 w-3.5" />
+                  <span>{copiedList ? "Tersalin!" : "Salin daftar"}</span>
+                </button>
+                {isManager && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const cp = previewProject;
+                      setPreviewProjectId(null);
+                      setOpenThemeId(cp.id);
+                      setEditThemeText(cp.theme ?? "");
+                      setEditThemeDesc(cp.description ?? "");
+                      setEditBriefDeadline(
+                        cp.briefDeadline ? cp.briefDeadline.slice(0, 10) : ""
+                      );
+                      setEditContentDeadline(
+                        cp.contentDeadline ? cp.contentDeadline.slice(0, 10) : ""
+                      );
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#00338D] hover:text-[#00338D] cursor-pointer"
+                  >
+                    <PencilLine className="h-3.5 w-3.5" />
+                    <span>Atur Tema</span>
+                  </button>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  const cp = previewProject;
+                  setPreviewProjectId(null);
+                  openWorkspace(cp);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#00338D] px-5 py-2 text-xs font-bold text-white hover:bg-[#00266B] cursor-pointer"
+              >
+                <span>Buka alur tim</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
+      </ResponsiveModal>
 
       {/* Modal 1: Admin Create Team */}
       <ResponsiveModal

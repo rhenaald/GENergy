@@ -21,7 +21,7 @@ export function canViewTask(task: Task, user: User): boolean {
 export function canManageContent(user: User): boolean {
   return (
     user.role === "super_user" ||
-    (user.role === "admin" && user.divisionId === "div-medinkom")
+    (user.role === "admin" && user.divisionId === "div-branding")
   );
 }
 
