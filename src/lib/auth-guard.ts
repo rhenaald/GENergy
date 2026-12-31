@@ -114,6 +114,16 @@ export const getCurrentSession = cache(
   }
 );
 
+export async function redirectIfAuthenticated(): Promise<void> {
+  const session = await getCurrentSession();
+  if (!session) return;
+
+  if (session.user.mustChangePassword) {
+    redirect("/settings?forcePasswordChange=1");
+  }
+  redirect("/portal");
+}
+
 export async function requireSession(options?: {
   allowPasswordChange?: boolean;
 }): Promise<SessionContextDTO> {
