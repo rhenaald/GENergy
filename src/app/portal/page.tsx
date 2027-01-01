@@ -13,7 +13,6 @@ import {
   Home,
   LayoutDashboard,
   LogOut,
-  User as UserIcon,
   Users,
 } from "lucide-react";
 import { useGenbi } from "@/context/GenbiContext";
@@ -24,7 +23,6 @@ import { TasksModule } from "@/components/modules/TasksModule";
 import { ContentModule } from "@/components/modules/ContentModule";
 import { RaporModule } from "@/components/modules/RaporModule";
 import { MonitoringModule } from "@/components/modules/MonitoringModule";
-import { ProfileModule } from "@/components/modules/ProfileModule";
 import {
   canMonitorMembers,
   canViewContentProject,
@@ -90,14 +88,6 @@ const NAV_ITEMS: NavItem[] = [
     shortLabel: "Pantau",
     subtitle: "Pantau keaktifan, kehadiran & prestasi anggota GenBI",
     icon: <Users className="h-4 w-4" />,
-  },
-  {
-    id: "profile",
-    group: "EVALUASI",
-    label: "Profil Saya",
-    shortLabel: "Profil",
-    subtitle: "Kelola data diri & informasi akun GenBI Unsil",
-    icon: <UserIcon className="h-4 w-4" />,
   },
 ];
 
@@ -267,12 +257,7 @@ export default function PortalPage() {
           {/* Sidebar Bottom: User Card + Role Switcher + Actions */}
           <div className="space-y-3 border-t border-slate-100 p-4">
             <div className="rounded-xl border border-slate-200/80 bg-[#F8FAFC] p-3">
-              <button
-                type="button"
-                onClick={() => setActiveTab("profile")}
-                className="flex w-full items-center gap-2.5 rounded-lg text-left transition-opacity hover:opacity-80 cursor-pointer"
-                title="Edit Profil Saya"
-              >
+              <div className="flex items-center gap-2.5">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#00338D] text-[11px] font-bold text-white">
                   {currentUser.avatarInitials}
                 </div>
@@ -284,7 +269,7 @@ export default function PortalPage() {
                     {currentDivision?.name ?? "Umum"}
                   </p>
                 </div>
-              </button>
+              </div>
 
               <select
                 aria-label="Pilih Role Demo"
@@ -368,9 +353,6 @@ export default function PortalPage() {
                 {activeTab === "monitoring" && canMonitor && (
                   <MonitoringModule />
                 )}
-                {activeTab === "profile" && (
-                  <ProfileModule onNavigate={setActiveTab} />
-                )}
               </motion.div>
             </AnimatePresence>
           </main>
@@ -435,17 +417,17 @@ export default function PortalPage() {
           <span>Konten</span>
         </button>
 
-        {/* Slot 5: Profil */}
+        {/* Slot 5: Rapor */}
         <button
           type="button"
-          onClick={() => setActiveTab("profile")}
+          onClick={() => setActiveTab("rapor")}
           className={cn(
             "flex flex-col items-center justify-center gap-1 py-1 text-[12px] font-medium transition-colors cursor-pointer",
-            activeTab === "profile" ? "text-[#00338D] font-bold" : "text-slate-500"
+            activeTab === "rapor" ? "text-[#00338D] font-bold" : "text-slate-500"
           )}
         >
-          <UserIcon className="h-6 w-6" />
-          <span>Profil</span>
+          <Award className="h-6 w-6" />
+          <span>Rapor</span>
         </button>
       </nav>
 
