@@ -23,7 +23,7 @@ import type { MainTab } from "@/types/shared";
 import { NavIcon } from "./NavIcon";
 
 export interface MobileBottomNavProps {
-  activeTab: MainTab;
+  activeTab: MainTab | null;
   canMonitor: boolean;
   isSuperUser: boolean;
   onNavigate: (tab: MainTab) => void;

@@ -10,11 +10,11 @@ import { SidebarNavUser, type SidebarUserInfo } from "./sidebar/SidebarNavUser";
 export interface DesktopSidebarProps {
   navGroups: NavGroup[];
   visibleNavItems: NavItem[];
-  activeTab: MainTab;
+  activeTab: MainTab | null;
   user: SidebarUserInfo;
   isSuperUser: boolean;
   onNavigate: (tab: MainTab) => void;
-  onOpenSearch: () => void;
+  onOpenSearch?: () => void;
   onLogout: () => void;
 }
 
