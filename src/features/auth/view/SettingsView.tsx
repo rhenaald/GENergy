@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SessionUserDTO } from "@/types/shared";
 import { ChangePasswordForm } from "../components/ChangePasswordForm";
+import { EditProfileForm } from "../components/EditProfileForm";
 import { LogoutButton } from "../components/LogoutButton";
 
 interface SettingsViewProps {
@@ -104,6 +105,10 @@ export function SettingsView({
           </div>
         </CardContent>
       </Card>
+
+      {!sessionUser.mustChangePassword && (
+        <EditProfileForm sessionUser={sessionUser} />
+      )}
 
       <ChangePasswordForm mustChangePassword={sessionUser.mustChangePassword} />
     </div>

@@ -8,8 +8,15 @@ import {
   resolveMutationToastError,
   resolveMutationToastSuccess,
 } from "@/lib/mutation-toast";
-import { changePasswordAction } from "../actions/auth.actions";
-import type { ChangePasswordInput, LoginInput } from "../schemas/auth.schema";
+import {
+  changePasswordAction,
+  updateProfileAction,
+} from "../actions/auth.actions";
+import type {
+  ChangePasswordInput,
+  LoginInput,
+  UpdateProfileInput,
+} from "../schemas/auth.schema";
 
 export function useLoginMutation() {
   return useMutation({
@@ -60,6 +67,24 @@ export function useChangePasswordMutation() {
         ctx,
         err,
         "Gagal memperbarui password. Silakan coba lagi."
+      );
+    },
+  });
+}
+
+export function useUpdateProfileMutation() {
+  return useMutation({
+    mutationFn: (input: UpdateProfileInput) =>
+      unwrapActionResult(updateProfileAction(input)),
+    onMutate: () => beginMutationToast("Menyimpan perubahan profil..."),
+    onSuccess: (_data, _vars, ctx) => {
+      resolveMutationToastSuccess(ctx, "Profil berhasil diperbarui.");
+    },
+    onError: (err, _vars, ctx) => {
+      resolveMutationToastError(
+        ctx,
+        err,
+        "Gagal memperbarui profil. Silakan coba lagi."
       );
     },
   });

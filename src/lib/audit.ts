@@ -6,6 +6,7 @@ export type AuditAction =
   | "LOGIN_FAILED"
   | "USER_CREATED"
   | "USER_UPDATED"
+  | "PROFILE_UPDATED"
   | "USER_IMPORTED"
   | "USER_ACTIVATED"
   | "USER_DEACTIVATED"

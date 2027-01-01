@@ -23,5 +23,18 @@ export const changePasswordSchema = z
     path: ["newPassword"],
   });
 
+export const updateProfileSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Nama lengkap minimal 2 karakter.")
+    .max(100, "Nama lengkap maksimal 100 karakter."),
+  prodi: z
+    .string()
+    .trim()
+    .max(100, "Program studi maksimal 100 karakter."),
+});
+
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;
