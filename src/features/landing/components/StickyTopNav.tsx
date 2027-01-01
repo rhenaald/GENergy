@@ -31,7 +31,7 @@ export function StickyTopNav({
           animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
           exit={{ y: -72, opacity: 0, filter: "blur(6px)" }}
           transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-          className="fixed inset-x-0 top-0 z-50 border-b border-slate-200/80 bg-[#FAFAF8]/90 backdrop-blur-md"
+          className="fixed inset-x-0 top-0 z-50 hidden border-b border-slate-200/80 bg-[#FAFAF8]/90 backdrop-blur-md md:block"
         >
           <div className="mx-auto flex max-w-[1320px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
             <button
@@ -51,7 +51,7 @@ export function StickyTopNav({
               </span>
             </button>
 
-            <nav className="hidden items-center gap-7 text-xs font-semibold text-slate-600 md:flex">
+            <nav className="flex items-center gap-7 text-xs font-semibold text-slate-600">
               {NAV_SECTIONS.map((sec) => {
                 const isAct = activeSection === sec.id;
                 return (

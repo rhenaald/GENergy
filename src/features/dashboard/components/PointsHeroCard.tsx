@@ -53,6 +53,14 @@ export function PointsHeroCard({
             <span>Rapor</span>
             <ArrowUpRight className="h-3 w-3" />
           </button>
+          <button
+            type="button"
+            onClick={() => onNavigate("content")}
+            className="inline-flex items-center gap-1.5 rounded-full bg-lime-300 px-3 py-1 text-[10px] font-bold text-slate-900 shadow-2xs transition-transform hover:scale-105 hover:bg-lime-200 cursor-pointer"
+          >
+            <span>Lanjutkan ke kelompokku</span>
+            <span>&rarr;</span>
+          </button>
         </div>
       </div>
 

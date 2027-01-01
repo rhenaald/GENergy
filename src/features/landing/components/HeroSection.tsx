@@ -53,41 +53,41 @@ export function HeroSection({
             preload
             fetchPriority="high"
             sizes="(max-width: 1320px) 100vw, 1320px"
-            className="object-cover object-center"
+            className="object-cover object-[50%_75%]"
           />
         </motion.div>
         <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/45 to-slate-950/75" />
 
-        {/* Top Bar with Inverted Cutout Notches */}
-        <header className="relative z-20 flex items-start justify-between">
-          <div className="relative flex items-center gap-2 rounded-br-[22px] bg-[#FAFAF8] pb-2.5 pl-3 pr-4 pt-2 sm:gap-2.5 sm:rounded-br-[28px] sm:pb-3.5 sm:pl-6 sm:pr-7 sm:pt-3">
+        {/* Desktop Top Bar with Inverted Cutout Notches */}
+        <header className="relative z-20 hidden items-start justify-between md:flex">
+          <div className="relative flex items-center gap-2.5 rounded-br-[28px] bg-[#FAFAF8] pb-3.5 pl-6 pr-7 pt-3">
             <Image
               src="/images/logo-genbi-unsil.png"
               alt="Logo GenBI Unsil"
               width={36}
               height={36}
-              className="h-8 w-8 object-contain sm:h-9 sm:w-9"
+              className="h-9 w-9 object-contain"
             />
-            <span className="text-base font-extrabold tracking-tight text-[#00338D] sm:text-lg">
+            <span className="text-lg font-extrabold tracking-tight text-[#00338D]">
               GENergy
             </span>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="pointer-events-none absolute -right-5 top-0 h-5 w-5 fill-[#FAFAF8] sm:-right-6 sm:h-6 sm:w-6"
+              className="pointer-events-none absolute -right-6 top-0 h-6 w-6 fill-[#FAFAF8]"
             >
               <path d="M0 0h24C10.745 0 0 10.745 0 24V0z" />
             </svg>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="pointer-events-none absolute -bottom-5 left-0 h-5 w-5 fill-[#FAFAF8] sm:-bottom-6 sm:h-6 sm:w-6"
+              className="pointer-events-none absolute -bottom-6 left-0 h-6 w-6 fill-[#FAFAF8]"
             >
               <path d="M0 0h24C10.745 0 0 10.745 0 24V0z" />
             </svg>
           </div>
 
-          <nav className="hidden items-center gap-8 pt-4 text-xs font-semibold tracking-wide text-white/90 md:flex">
+          <nav className="flex items-center gap-8 pt-4 text-xs font-semibold tracking-wide text-white/90">
             {NAV_SECTIONS.map((sec) => (
               <a
                 key={sec.id}
@@ -100,39 +100,34 @@ export function HeroSection({
             ))}
           </nav>
 
-          <div className="relative flex items-center gap-1.5 rounded-bl-[22px] bg-[#FAFAF8] pb-2.5 pl-4 pr-3 pt-2 sm:gap-2 sm:rounded-bl-[28px] sm:pb-3.5 sm:pl-6 sm:pr-6 sm:pt-3">
+          <div className="relative flex items-center gap-2 rounded-bl-[28px] bg-[#FAFAF8] pb-3.5 pl-6 pr-6 pt-3">
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="pointer-events-none absolute -left-5 top-0 h-5 w-5 fill-[#FAFAF8] sm:-left-6 sm:h-6 sm:w-6"
+              className="pointer-events-none absolute -left-6 top-0 h-6 w-6 fill-[#FAFAF8]"
             >
               <path d="M24 0H0c13.255 0 24 10.745 24 24V0z" />
             </svg>
             <svg
               aria-hidden="true"
               viewBox="0 0 24 24"
-              className="pointer-events-none absolute -bottom-5 right-0 h-5 w-5 fill-[#FAFAF8] sm:-bottom-6 sm:h-6 sm:w-6"
+              className="pointer-events-none absolute -bottom-6 right-0 h-6 w-6 fill-[#FAFAF8]"
             >
               <path d="M24 0H0c13.255 0 24 10.745 24 24V0z" />
             </svg>
 
             <Link
               href={isAuthenticated ? "/portal" : "/login"}
-              className="rounded-full bg-[#00338D] px-3.5 py-2 text-[11px] font-semibold text-white transition-colors hover:bg-[#E31E24] sm:px-5 sm:py-2.5 sm:text-xs"
+              className="rounded-full bg-[#00338D] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#E31E24]"
             >
-              <span className="sm:hidden">
-                {isAuthenticated ? "Portal" : "Masuk"}
-              </span>
-              <span className="hidden sm:inline">
-                {isAuthenticated ? "Buka Portal" : "Masuk Portal"}
-              </span>
+              {isAuthenticated ? "Buka Portal" : "Masuk Portal"}
             </Link>
             <Link
               href={isAuthenticated ? "/portal" : "/login"}
               aria-label="Masuk Portal"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#00338D] text-white transition-transform hover:scale-105 hover:bg-[#E31E24] sm:h-9 sm:w-9"
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-[#00338D] text-white transition-transform hover:scale-105 hover:bg-[#E31E24]"
             >
-              <ArrowUpRight className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <ArrowUpRight className="h-4 w-4" />
             </Link>
           </div>
         </header>
@@ -156,9 +151,9 @@ export function HeroSection({
             transition={{ duration: 0.7, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
             className="mt-3.5 max-w-xl text-xs leading-relaxed text-white/85 sm:mt-4 sm:text-base"
           >
-            Platform kolaborasi, absensi event tanpa QR, tugas bidang, dan
-            produksi konten kreatif terintegrasi untuk seluruh anggota GenBI
-            Unsil.
+            Ekosistem digital terpadu untuk presensi kegiatan, evaluasi tugas
+            bidang, kolaborasi tim konten, hingga pemantauan keaktifan seluruh
+            anggota GenBI Unsil.
           </motion.p>
 
           <motion.div
