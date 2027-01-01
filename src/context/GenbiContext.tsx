@@ -5,7 +5,9 @@ import { SEED_STATE } from "@/data/seed";
 import {
   ActivityRecord,
   Attendance,
+  ContentBmEvaluation,
   ContentBrief,
+  ContentInsight,
   ContentProject,
   ContentSubmission,
   EventCategory,
@@ -111,6 +113,29 @@ interface GenbiContextValue {
   submitFinalContent: (
     projectId: string,
     submission: Omit<ContentSubmission, "submittedAt" | "submittedBy">
+  ) => void;
+  saveProductionAttendance: (
+    projectId: string,
+    presentMemberIds: string[]
+  ) => void;
+  submitDraftForReview: (projectId: string, previewLink: string) => void;
+  reviewContentDraft: (
+    projectId: string,
+    decision: "draft_approved" | "brief_acc",
+    feedback: string
+  ) => void;
+  submitContentInsight: (
+    projectId: string,
+    insight: Omit<ContentInsight, "submittedAt" | "submittedBy">
+  ) => void;
+  saveBmEvaluation: (
+    projectId: string,
+    scores: {
+      insightScore: number;
+      qualityScore: number;
+      materialScore: number;
+      timelinessScore: number;
+    }
   ) => void;
   completeContentProject: (projectId: string) => void;
   addActivityRecord: (input: Omit<ActivityRecord, "id" | "userId" | "verified">) => void;
@@ -530,6 +555,129 @@ export function GenbiProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const saveProductionAttendance: GenbiContextValue["saveProductionAttendance"] =
+    (projectId, presentMemberIds) => {
+      setState((prev) => ({
+        ...prev,
+        contentProjects: prev.contentProjects.map((cp) =>
+          cp.id === projectId
+            ? { ...cp, productionPresentIds: presentMemberIds }
+            : cp
+        ),
+      }));
+    };
+
+  const submitDraftForReview: GenbiContextValue["submitDraftForReview"] = (
+    projectId,
+    previewLink
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      contentProjects: prev.contentProjects.map((cp) =>
+        cp.id === projectId
+          ? {
+              ...cp,
+              status: "review_draft",
+              draftReview: {
+                previewLink,
+                submittedAt: new Date().toISOString(),
+                submittedBy: currentUser.id,
+              },
+            }
+          : cp
+      ),
+    }));
+  };
+
+  const reviewContentDraft: GenbiContextValue["reviewContentDraft"] = (
+    projectId,
+    decision,
+    feedback
+  ) => {
+    setState((prev) => ({
+      ...prev,
+      contentProjects: prev.contentProjects.map((cp) =>
+        cp.id === projectId
+          ? {
+              ...cp,
+              status: decision,
+              adminFeedback: feedback,
+              draftReview: cp.draftReview
+                ? { ...cp.draftReview, feedback }
+                : undefined,
+            }
+          : cp
+      ),
+    }));
+  };
+
+  const submitContentInsight: GenbiContextValue["submitContentInsight"] = (
+    projectId,
+    insight
+  ) => {
+    setState((prev) => {
+      const target = prev.contentProjects.find((cp) => cp.id === projectId);
+      const shouldAward = target && target.status !== "completed";
+      return {
+        ...prev,
+        contentProjects: prev.contentProjects.map((cp) =>
+          cp.id === projectId
+            ? {
+                ...cp,
+                status: "completed",
+                insight: {
+                  ...insight,
+                  submittedAt: new Date().toISOString(),
+                  submittedBy: currentUser.id,
+                },
+              }
+            : cp
+        ),
+        users: shouldAward
+          ? prev.users.map((u) =>
+              target.memberIds.includes(u.id)
+                ? { ...u, points: u.points + target.pointsReward }
+                : u
+            )
+          : prev.users,
+      };
+    });
+  };
+
+  const saveBmEvaluation: GenbiContextValue["saveBmEvaluation"] = (
+    projectId,
+    scores
+  ) => {
+    const finalScore = Number(
+      (
+        scores.insightScore * 0.3 +
+        scores.qualityScore * 0.25 +
+        scores.materialScore * 0.25 +
+        scores.timelinessScore * 0.2
+      ).toFixed(1)
+    );
+    const predicate =
+      finalScore >= 80
+        ? "Sangat baik"
+        : finalScore >= 75
+        ? "Baik"
+        : finalScore >= 60
+        ? "Cukup"
+        : "Perlu evaluasi";
+    const bmEvaluation: ContentBmEvaluation = {
+      ...scores,
+      finalScore,
+      predicate,
+      evaluatedAt: new Date().toISOString(),
+    };
+    setState((prev) => ({
+      ...prev,
+      contentProjects: prev.contentProjects.map((cp) =>
+        cp.id === projectId ? { ...cp, bmEvaluation } : cp
+      ),
+    }));
+  };
+
   const completeContentProject = (projectId: string) => {
     setState((prev) => {
       const target = prev.contentProjects.find((cp) => cp.id === projectId);
@@ -593,6 +741,11 @@ export function GenbiProvider({ children }: { children: React.ReactNode }) {
         submitContentBrief,
         reviewContentBrief,
         submitFinalContent,
+        saveProductionAttendance,
+        submitDraftForReview,
+        reviewContentDraft,
+        submitContentInsight,
+        saveBmEvaluation,
         completeContentProject,
         addActivityRecord,
         resetDemoData,

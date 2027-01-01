@@ -44,7 +44,7 @@ export function ContentProjectCard({
   onComplete,
 }: ContentProjectCardProps) {
   const badge = getContentStatusBadge(cp.status);
-  const stepIndex = getStepIndex(cp.status);
+  const stepIndex = getStepIndex(cp);
   const isMember = cp.memberIds.includes(currentUserId);
   const hasTheme = Boolean(cp.theme && cp.theme.trim().length > 0);
   const canSubmitBrief =

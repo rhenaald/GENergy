@@ -32,7 +32,9 @@ export function ContentFilterTabs({
       label: "Perlu Review",
       count: visibleProjects.filter(
         (cp) =>
-          cp.status === "review_brief" || cp.status === "content_submitted"
+          cp.status === "review_brief" ||
+          cp.status === "review_draft" ||
+          cp.status === "content_submitted"
       ).length,
     },
   ];

@@ -11,10 +11,12 @@ interface ContentProgressCardProps {
 
 function getContentProgress(status: ContentProject["status"]): number {
   if (status === "completed") return 100;
-  if (status === "content_submitted") return 85;
-  if (status === "brief_acc") return 65;
-  if (status === "review_brief") return 40;
-  return 20;
+  if (status === "content_submitted") return 88;
+  if (status === "draft_approved") return 75;
+  if (status === "review_draft") return 60;
+  if (status === "brief_acc") return 48;
+  if (status === "review_brief") return 32;
+  return 16;
 }
 
 export function ContentProgressCard({
@@ -64,7 +66,9 @@ export function ContentProgressCard({
                     style={{ width: `${progress}%` }}
                     className={cn(
                       "h-full rounded-full",
-                      cp.status === "brief_acc" || cp.status === "completed"
+                      cp.status === "brief_acc" ||
+                      cp.status === "draft_approved" ||
+                      cp.status === "completed"
                         ? "bg-emerald-500"
                         : "bg-[#00338D]"
                     )}

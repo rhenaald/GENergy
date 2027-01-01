@@ -1,25 +1,32 @@
-import type { ContentProject, ContentStatus, User } from "@/types/genbi";
+import type { ContentProject, User } from "@/types/genbi";
 import type { BatchBucket, BatchNaming } from "../types/content.types";
 
 export const CONTENT_STEPS: { key: string; label: string }[] = [
-  { key: "team", label: "Team & Tema" },
-  { key: "brief", label: "Upload Brief" },
-  { key: "acc", label: "ACC Admin" },
-  { key: "content", label: "Submit Konten" },
+  { key: "tema", label: "Tema" },
+  { key: "konsep", label: "Konsep" },
+  { key: "produksi", label: "Produksi" },
+  { key: "review", label: "Review BM" },
+  { key: "final", label: "Final" },
+  { key: "insight", label: "Insight H+7" },
 ];
 
-export function getStepIndex(status: ContentStatus): number {
-  switch (status) {
+export function getStepIndex(cp: ContentProject): number {
+  switch (cp.status) {
     case "draft_brief":
     case "revision":
-      return 1;
     case "review_brief":
       return 2;
     case "brief_acc":
-      return 3;
+      return cp.productionPresentIds && cp.productionPresentIds.length > 0
+        ? 4
+        : 3;
+    case "review_draft":
+      return 4;
+    case "draft_approved":
+      return 5;
     case "content_submitted":
     case "completed":
-      return 4;
+      return 6;
   }
 }
 
@@ -29,30 +36,66 @@ export function getContentStatusBadge(status: ContentProject["status"]): {
 } {
   switch (status) {
     case "draft_brief":
-      return { label: "Menunggu Brief", cls: "bg-slate-100 text-slate-700" };
+      return {
+        label: "Belum kirim konsep",
+        cls: "bg-slate-100 text-slate-700",
+      };
     case "review_brief":
       return {
-        label: "Review Admin",
+        label: "Konsep menunggu BM",
         cls: "bg-amber-50 text-amber-700 border border-amber-200",
       };
     case "revision":
       return {
-        label: "Revisi Brief",
+        label: "Revisi konsep/draft",
         cls: "bg-rose-50 text-rose-700 border border-rose-200",
       };
     case "brief_acc":
       return {
-        label: "Brief ACC",
+        label: "Sedang produksi",
+        cls: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+      };
+    case "review_draft":
+      return {
+        label: "Review link BM",
+        cls: "bg-amber-50 text-amber-700 border border-amber-200",
+      };
+    case "draft_approved":
+      return {
+        label: "Draft disetujui BM",
         cls: "bg-emerald-50 text-emerald-700 border border-emerald-200",
       };
     case "content_submitted":
       return {
-        label: "Konten Disubmit",
+        label: "Tayang · Menunggu H+7",
         cls: "bg-blue-50 text-[#00338D] border border-blue-200",
       };
     case "completed":
-      return { label: "Selesai", cls: "bg-emerald-600 text-white" };
+      return { label: "Insight terkumpul", cls: "bg-emerald-600 text-white" };
   }
+}
+
+export function computeBmFinalScore(scores: {
+  insightScore: number;
+  qualityScore: number;
+  materialScore: number;
+  timelinessScore: number;
+}): number {
+  return Number(
+    (
+      scores.insightScore * 0.3 +
+      scores.qualityScore * 0.25 +
+      scores.materialScore * 0.25 +
+      scores.timelinessScore * 0.2
+    ).toFixed(1)
+  );
+}
+
+export function getBmPredicate(finalScore: number): string {
+  if (finalScore >= 80) return "Sangat baik";
+  if (finalScore >= 75) return "Baik";
+  if (finalScore >= 60) return "Cukup";
+  return "Perlu evaluasi";
 }
 
 export function shuffleArray<T>(items: T[]): T[] {
