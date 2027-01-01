@@ -88,6 +88,9 @@ body {
       color-mix(in oklch, var(--brand-red) 5%, transparent),
       transparent
     );
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  background-size: 100% 100%;
 }
 
 @media print {
