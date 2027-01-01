@@ -31,7 +31,8 @@ export type MainTab =
   | "tasks"
   | "content"
   | "rapor"
-  | "monitoring";
+  | "monitoring"
+  | "profile";
 
 const DEC_DAYS = Array.from({ length: 31 }, (_, i) => i + 1);
 const WEEKDAYS = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"];
