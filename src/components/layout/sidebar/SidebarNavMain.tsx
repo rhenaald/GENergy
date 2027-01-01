@@ -21,7 +21,7 @@ const GROUP_LABELS: Record<NavGroup, string> = {
 interface SidebarNavMainProps {
   navGroups: NavGroup[];
   visibleNavItems: NavItem[];
-  activeTab: MainTab;
+  activeTab: MainTab | null;
   onNavigate: (tab: MainTab) => void;
 }
 

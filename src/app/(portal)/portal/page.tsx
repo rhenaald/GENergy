@@ -11,7 +11,7 @@ export default function PortalPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-xs font-medium text-slate-500">
+        <div className="py-12 text-center text-xs font-medium text-muted-foreground">
           Memuat portal GENergy...
         </div>
       }

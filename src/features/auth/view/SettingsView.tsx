@@ -1,9 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowLeft, Shield } from "lucide-react";
+import { Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { SessionUserDTO } from "@/types/shared";
 import { ChangePasswordForm } from "../components/ChangePasswordForm";
@@ -19,33 +17,24 @@ export function SettingsView({
   sessionUser,
   activePeriodLabel,
 }: SettingsViewProps) {
+  const isForcedChange = sessionUser.mustChangePassword;
+
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-6 sm:px-6 md:py-10">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          {!sessionUser.mustChangePassword && (
-            <Button
-              variant="outline"
-              size="icon-sm"
-              nativeButton={false}
-              render={<Link href="/portal" aria-label="Kembali ke Portal" />}
-              className="rounded-full"
-            >
-              <ArrowLeft className="size-4" />
-            </Button>
-          )}
-          <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
-              Pengaturan Akun
-            </h1>
-            <p className="text-xs text-muted-foreground">
-              Kelola keamanan password dan lihat peran aktif Anda
-              {activePeriodLabel ? ` pada periode ${activePeriodLabel}` : ""}.
-            </p>
-          </div>
+        <div>
+          <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
+            Pengaturan Akun
+          </h1>
+          <p className="text-xs text-muted-foreground">
+            Kelola keamanan password dan lihat peran aktif Anda
+            {activePeriodLabel ? ` pada periode ${activePeriodLabel}` : ""}.
+          </p>
         </div>
 
-        <LogoutButton variant="outline" className="rounded-full px-4" />
+        {isForcedChange && (
+          <LogoutButton variant="outline" className="rounded-full px-4" />
+        )}
       </div>
 
       <Card className="rounded-2xl border-border/80">
@@ -106,11 +95,9 @@ export function SettingsView({
         </CardContent>
       </Card>
 
-      {!sessionUser.mustChangePassword && (
-        <EditProfileForm sessionUser={sessionUser} />
-      )}
+      {!isForcedChange && <EditProfileForm sessionUser={sessionUser} />}
 
-      <ChangePasswordForm mustChangePassword={sessionUser.mustChangePassword} />
+      <ChangePasswordForm mustChangePassword={isForcedChange} />
     </div>
   );
 }
