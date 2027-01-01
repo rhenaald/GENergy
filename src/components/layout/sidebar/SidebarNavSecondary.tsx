@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/sidebar";
 
 interface SidebarNavSecondaryProps {
-  onOpenSearch: () => void;
+  onOpenSearch?: () => void;
 }
 
 export function SidebarNavSecondary({
@@ -21,23 +21,25 @@ export function SidebarNavSecondary({
     <SidebarGroup className="mt-auto">
       <SidebarGroupContent>
         <SidebarMenu className="gap-0.5 group-data-[collapsible=icon]:items-center group-data-[collapsible=icon]:gap-1.5">
-          <SidebarMenuItem>
-            <SidebarMenuButton
-              type="button"
-              size="sm"
-              tooltip="Cari cepat (⌘K)"
-              onClick={onOpenSearch}
-              className="h-8 cursor-pointer rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&_svg]:size-5!"
-            >
-              <Search className="size-4 shrink-0" />
-              <span className="group-data-[collapsible=icon]:hidden">
-                Cari cepat
-              </span>
-              <kbd className="ml-auto rounded border border-sidebar-border bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">
-                ⌘K
-              </kbd>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
+          {onOpenSearch && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                type="button"
+                size="sm"
+                tooltip="Cari cepat (⌘K)"
+                onClick={onOpenSearch}
+                className="h-8 cursor-pointer rounded-lg px-2.5 text-xs font-medium text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground group-data-[collapsible=icon]:size-10! group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&_svg]:size-5!"
+              >
+                <Search className="size-4 shrink-0" />
+                <span className="group-data-[collapsible=icon]:hidden">
+                  Cari cepat
+                </span>
+                <kbd className="ml-auto rounded border border-sidebar-border bg-white/80 px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground group-data-[collapsible=icon]:hidden">
+                  ⌘K
+                </kbd>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
 
           <SidebarMenuItem>
             <SidebarMenuButton

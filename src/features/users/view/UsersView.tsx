@@ -59,18 +59,9 @@ export function UsersView({
   };
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 md:py-10">
+    <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            nativeButton={false}
-            render={<Link href="/portal" aria-label="Kembali ke Portal" />}
-            className="rounded-full"
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
           <div>
             <h1 className="text-xl font-extrabold tracking-tight text-foreground sm:text-2xl">
               Manajemen Akun &amp; Role
