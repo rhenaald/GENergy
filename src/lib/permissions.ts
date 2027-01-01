@@ -14,7 +14,7 @@ export function canManageContent(roles: UserRoleDTO[]): boolean {
   return (
     isSuperUser(roles) ||
     roles.some(
-      (r) => r.role === "ADMIN" && r.divisionId === "div-medinkom"
+      (r) => r.role === "ADMIN" && r.divisionId === "div-branding"
     )
   );
 }

@@ -204,13 +204,13 @@ async function main() {
       username: "237006014",
       name: "Nadia Putri Salsabila",
       email: "nadia.putri@unsil.ac.id",
-      divisionId: "div-medinkom",
+      divisionId: "div-branding",
       prodi: "Sistem Informasi",
       summaryRole: "admin",
       mustChangePassword: true,
       roles: [
-        { role: RoleType.ADMIN, divisionId: "div-medinkom" },
-        { role: RoleType.ANGGOTA, divisionId: "div-medinkom" },
+        { role: RoleType.ADMIN, divisionId: "div-branding" },
+        { role: RoleType.ANGGOTA, divisionId: "div-branding" },
       ],
     },
     {

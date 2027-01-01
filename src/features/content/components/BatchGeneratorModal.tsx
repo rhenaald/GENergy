@@ -55,7 +55,7 @@ function BatchGeneratorForm({
       batchMembersPerTeam: 10,
       batchPrefix: "Team",
       batchNaming: "number",
-      batchAnchorDivision: "div-medinkom",
+      batchAnchorDivision: "div-branding",
       batchIncludeAssigned: false,
       batchBriefDeadline: "",
       batchContentDeadline: "",
@@ -232,7 +232,7 @@ export function BatchGeneratorModal({
       open={open}
       onClose={onClose}
       title="Generate Banyak Team Sekaligus"
-      subtitle="Bagi rata divisi inti (misal Kominfo/Medinkom) lalu sebar merata sisa anggota. Tema bisa diisi menyusul."
+      subtitle="Bagi rata divisi inti (misal Branding/Medinkom) lalu sebar merata sisa anggota. Tema bisa diisi menyusul."
       size="xl"
     >
       {open && (
