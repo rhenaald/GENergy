@@ -395,7 +395,7 @@ export function LandingPage() {
             src="/images/hero-genbi.jpg"
             alt="Kolaborasi Anggota GenBI Unsil"
             style={{ y: heroImageY, scale: heroImageScale }}
-            className="absolute inset-0 h-full w-full object-cover object-[50%_75%] will-change-transform"
+            className="absolute inset-0 h-full w-full object-cover object-center will-change-transform"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-slate-950/65 via-slate-950/45 to-slate-950/75" />
 
@@ -491,9 +491,9 @@ export function LandingPage() {
               transition={{ duration: 0.7, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
               className="mt-3.5 max-w-xl text-xs leading-relaxed text-white/85 sm:mt-4 sm:text-base"
             >
-              Ekosistem digital terpadu untuk presensi kegiatan, evaluasi tugas
-              bidang, kolaborasi tim konten, hingga pemantauan keaktifan seluruh
-              anggota GenBI Unsil.
+              Platform kolaborasi, absensi event tanpa QR, tugas bidang, dan
+              produksi konten kreatif terintegrasi untuk seluruh anggota GenBI
+              Unsil.
             </motion.p>
 
             <motion.div
