@@ -133,7 +133,8 @@ export const SessionScalarFieldEnum = {
   ipAddress: 'ipAddress',
   userAgent: 'userAgent',
   impersonatedBy: 'impersonatedBy',
-  userId: 'userId'
+  userId: 'userId',
+  activeUserRoleId: 'activeUserRoleId'
 } as const
 
 export type SessionScalarFieldEnum = (typeof SessionScalarFieldEnum)[keyof typeof SessionScalarFieldEnum]

@@ -34,7 +34,7 @@ interface SeedUserSpec {
   email: string;
   divisionId: string;
   prodi: string;
-  summaryRole: "super_user" | "admin" | "anggota";
+  summaryRole: "admin" | "anggota";
   mustChangePassword: boolean;
   roles: { role: RoleType; divisionId: string | null }[];
 }
@@ -185,18 +185,31 @@ async function main() {
   const samplePassword =
     process.env.BOOTSTRAP_SEED_PASSWORD ?? superPassword;
 
-  console.log("Seeding bootstrap SUPER_USER and initial multi-role accounts...");
+  console.log("Seeding bootstrap ADMIN and 5-role sample accounts...");
   const seedUsers: SeedUserSpec[] = [
     {
       username: superNpm,
       name: superName,
       email: superEmail,
-      divisionId: "div-bph",
-      prodi: "Ekonomi Pembangunan",
-      summaryRole: "super_user",
+      divisionId: "div-medinkom",
+      prodi: "Informatika",
+      summaryRole: "admin",
       mustChangePassword: false,
       roles: [
-        { role: RoleType.SUPER_USER, divisionId: null },
+        { role: RoleType.ADMIN, divisionId: null },
+        { role: RoleType.ANGGOTA, divisionId: "div-medinkom" },
+      ],
+    },
+    {
+      username: "237006002",
+      name: "Farhan Maulana",
+      email: "farhan.maulana@unsil.ac.id",
+      divisionId: "div-bph",
+      prodi: "Ekonomi Pembangunan",
+      summaryRole: "anggota",
+      mustChangePassword: true,
+      roles: [
+        { role: RoleType.KETUA, divisionId: null },
         { role: RoleType.ANGGOTA, divisionId: "div-bph" },
       ],
     },
@@ -206,10 +219,10 @@ async function main() {
       email: "nadia.putri@unsil.ac.id",
       divisionId: "div-branding",
       prodi: "Sistem Informasi",
-      summaryRole: "admin",
+      summaryRole: "anggota",
       mustChangePassword: true,
       roles: [
-        { role: RoleType.ADMIN, divisionId: "div-branding" },
+        { role: RoleType.KEPALA_BIDANG, divisionId: "div-branding" },
         { role: RoleType.ANGGOTA, divisionId: "div-branding" },
       ],
     },
@@ -219,11 +232,11 @@ async function main() {
       email: "raihan.akbar@unsil.ac.id",
       divisionId: "div-msdm",
       prodi: "Manajemen",
-      summaryRole: "admin",
+      summaryRole: "anggota",
       mustChangePassword: true,
       roles: [
-        { role: RoleType.ADMIN, divisionId: "div-msdm" },
         { role: RoleType.ANGGOTA, divisionId: "div-msdm" },
+        { role: RoleType.PIC_MONITORING, divisionId: "div-branding" },
       ],
     },
     {

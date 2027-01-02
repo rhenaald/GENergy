@@ -10,9 +10,11 @@
 */
 
 export const RoleType = {
-  SUPER_USER: 'SUPER_USER',
-  ADMIN: 'ADMIN',
-  ANGGOTA: 'ANGGOTA'
+  ANGGOTA: 'ANGGOTA',
+  KEPALA_BIDANG: 'KEPALA_BIDANG',
+  PIC_MONITORING: 'PIC_MONITORING',
+  KETUA: 'KETUA',
+  ADMIN: 'ADMIN'
 } as const
 
 export type RoleType = (typeof RoleType)[keyof typeof RoleType]

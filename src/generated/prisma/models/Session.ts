@@ -34,6 +34,7 @@ export type SessionMinAggregateOutputType = {
   userAgent: string | null
   impersonatedBy: string | null
   userId: string | null
+  activeUserRoleId: string | null
 }
 
 export type SessionMaxAggregateOutputType = {
@@ -46,6 +47,7 @@ export type SessionMaxAggregateOutputType = {
   userAgent: string | null
   impersonatedBy: string | null
   userId: string | null
+  activeUserRoleId: string | null
 }
 
 export type SessionCountAggregateOutputType = {
@@ -58,6 +60,7 @@ export type SessionCountAggregateOutputType = {
   userAgent: number
   impersonatedBy: number
   userId: number
+  activeUserRoleId: number
   _all: number
 }
 
@@ -72,6 +75,7 @@ export type SessionMinAggregateInputType = {
   userAgent?: true
   impersonatedBy?: true
   userId?: true
+  activeUserRoleId?: true
 }
 
 export type SessionMaxAggregateInputType = {
@@ -84,6 +88,7 @@ export type SessionMaxAggregateInputType = {
   userAgent?: true
   impersonatedBy?: true
   userId?: true
+  activeUserRoleId?: true
 }
 
 export type SessionCountAggregateInputType = {
@@ -96,6 +101,7 @@ export type SessionCountAggregateInputType = {
   userAgent?: true
   impersonatedBy?: true
   userId?: true
+  activeUserRoleId?: true
   _all?: true
 }
 
@@ -181,6 +187,7 @@ export type SessionGroupByOutputType = {
   userAgent: string | null
   impersonatedBy: string | null
   userId: string
+  activeUserRoleId: string | null
   _count: SessionCountAggregateOutputType | null
   _min: SessionMinAggregateOutputType | null
   _max: SessionMaxAggregateOutputType | null
@@ -214,7 +221,9 @@ export type SessionWhereInput = {
   userAgent?: Prisma.StringNullableFilter<"Session"> | string | null
   impersonatedBy?: Prisma.StringNullableFilter<"Session"> | string | null
   userId?: Prisma.StringFilter<"Session"> | string
+  activeUserRoleId?: Prisma.StringNullableFilter<"Session"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  activeUserRole?: Prisma.XOR<Prisma.UserRoleNullableScalarRelationFilter, Prisma.UserRoleWhereInput> | null
 }
 
 export type SessionOrderByWithRelationInput = {
@@ -227,7 +236,9 @@ export type SessionOrderByWithRelationInput = {
   userAgent?: Prisma.SortOrderInput | Prisma.SortOrder
   impersonatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrder
+  activeUserRoleId?: Prisma.SortOrderInput | Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
+  activeUserRole?: Prisma.UserRoleOrderByWithRelationInput
 }
 
 export type SessionWhereUniqueInput = Prisma.AtLeast<{
@@ -243,7 +254,9 @@ export type SessionWhereUniqueInput = Prisma.AtLeast<{
   userAgent?: Prisma.StringNullableFilter<"Session"> | string | null
   impersonatedBy?: Prisma.StringNullableFilter<"Session"> | string | null
   userId?: Prisma.StringFilter<"Session"> | string
+  activeUserRoleId?: Prisma.StringNullableFilter<"Session"> | string | null
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
+  activeUserRole?: Prisma.XOR<Prisma.UserRoleNullableScalarRelationFilter, Prisma.UserRoleWhereInput> | null
 }, "id" | "token">
 
 export type SessionOrderByWithAggregationInput = {
@@ -256,6 +269,7 @@ export type SessionOrderByWithAggregationInput = {
   userAgent?: Prisma.SortOrderInput | Prisma.SortOrder
   impersonatedBy?: Prisma.SortOrderInput | Prisma.SortOrder
   userId?: Prisma.SortOrder
+  activeUserRoleId?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.SessionCountOrderByAggregateInput
   _max?: Prisma.SessionMaxOrderByAggregateInput
   _min?: Prisma.SessionMinOrderByAggregateInput
@@ -274,6 +288,7 @@ export type SessionScalarWhereWithAggregatesInput = {
   userAgent?: Prisma.StringNullableWithAggregatesFilter<"Session"> | string | null
   impersonatedBy?: Prisma.StringNullableWithAggregatesFilter<"Session"> | string | null
   userId?: Prisma.StringWithAggregatesFilter<"Session"> | string
+  activeUserRoleId?: Prisma.StringNullableWithAggregatesFilter<"Session"> | string | null
 }
 
 export type SessionCreateInput = {
@@ -286,6 +301,7 @@ export type SessionCreateInput = {
   userAgent?: string | null
   impersonatedBy?: string | null
   user: Prisma.UserCreateNestedOneWithoutSessionsInput
+  activeUserRole?: Prisma.UserRoleCreateNestedOneWithoutActiveSessionsInput
 }
 
 export type SessionUncheckedCreateInput = {
@@ -298,6 +314,7 @@ export type SessionUncheckedCreateInput = {
   userAgent?: string | null
   impersonatedBy?: string | null
   userId: string
+  activeUserRoleId?: string | null
 }
 
 export type SessionUpdateInput = {
@@ -310,6 +327,7 @@ export type SessionUpdateInput = {
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   user?: Prisma.UserUpdateOneRequiredWithoutSessionsNestedInput
+  activeUserRole?: Prisma.UserRoleUpdateOneWithoutActiveSessionsNestedInput
 }
 
 export type SessionUncheckedUpdateInput = {
@@ -322,6 +340,7 @@ export type SessionUncheckedUpdateInput = {
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  activeUserRoleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type SessionCreateManyInput = {
@@ -334,6 +353,7 @@ export type SessionCreateManyInput = {
   userAgent?: string | null
   impersonatedBy?: string | null
   userId: string
+  activeUserRoleId?: string | null
 }
 
 export type SessionUpdateManyMutationInput = {
@@ -357,6 +377,7 @@ export type SessionUncheckedUpdateManyInput = {
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userId?: Prisma.StringFieldUpdateOperationsInput | string
+  activeUserRoleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type SessionListRelationFilter = {
@@ -379,6 +400,7 @@ export type SessionCountOrderByAggregateInput = {
   userAgent?: Prisma.SortOrder
   impersonatedBy?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  activeUserRoleId?: Prisma.SortOrder
 }
 
 export type SessionMaxOrderByAggregateInput = {
@@ -391,6 +413,7 @@ export type SessionMaxOrderByAggregateInput = {
   userAgent?: Prisma.SortOrder
   impersonatedBy?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  activeUserRoleId?: Prisma.SortOrder
 }
 
 export type SessionMinOrderByAggregateInput = {
@@ -403,6 +426,7 @@ export type SessionMinOrderByAggregateInput = {
   userAgent?: Prisma.SortOrder
   impersonatedBy?: Prisma.SortOrder
   userId?: Prisma.SortOrder
+  activeUserRoleId?: Prisma.SortOrder
 }
 
 export type SessionCreateNestedManyWithoutUserInput = {
@@ -447,6 +471,48 @@ export type SessionUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.SessionScalarWhereInput | Prisma.SessionScalarWhereInput[]
 }
 
+export type SessionCreateNestedManyWithoutActiveUserRoleInput = {
+  create?: Prisma.XOR<Prisma.SessionCreateWithoutActiveUserRoleInput, Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput> | Prisma.SessionCreateWithoutActiveUserRoleInput[] | Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput[]
+  connectOrCreate?: Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput | Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput[]
+  createMany?: Prisma.SessionCreateManyActiveUserRoleInputEnvelope
+  connect?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+}
+
+export type SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput = {
+  create?: Prisma.XOR<Prisma.SessionCreateWithoutActiveUserRoleInput, Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput> | Prisma.SessionCreateWithoutActiveUserRoleInput[] | Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput[]
+  connectOrCreate?: Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput | Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput[]
+  createMany?: Prisma.SessionCreateManyActiveUserRoleInputEnvelope
+  connect?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+}
+
+export type SessionUpdateManyWithoutActiveUserRoleNestedInput = {
+  create?: Prisma.XOR<Prisma.SessionCreateWithoutActiveUserRoleInput, Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput> | Prisma.SessionCreateWithoutActiveUserRoleInput[] | Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput[]
+  connectOrCreate?: Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput | Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput[]
+  upsert?: Prisma.SessionUpsertWithWhereUniqueWithoutActiveUserRoleInput | Prisma.SessionUpsertWithWhereUniqueWithoutActiveUserRoleInput[]
+  createMany?: Prisma.SessionCreateManyActiveUserRoleInputEnvelope
+  set?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  disconnect?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  delete?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  connect?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  update?: Prisma.SessionUpdateWithWhereUniqueWithoutActiveUserRoleInput | Prisma.SessionUpdateWithWhereUniqueWithoutActiveUserRoleInput[]
+  updateMany?: Prisma.SessionUpdateManyWithWhereWithoutActiveUserRoleInput | Prisma.SessionUpdateManyWithWhereWithoutActiveUserRoleInput[]
+  deleteMany?: Prisma.SessionScalarWhereInput | Prisma.SessionScalarWhereInput[]
+}
+
+export type SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput = {
+  create?: Prisma.XOR<Prisma.SessionCreateWithoutActiveUserRoleInput, Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput> | Prisma.SessionCreateWithoutActiveUserRoleInput[] | Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput[]
+  connectOrCreate?: Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput | Prisma.SessionCreateOrConnectWithoutActiveUserRoleInput[]
+  upsert?: Prisma.SessionUpsertWithWhereUniqueWithoutActiveUserRoleInput | Prisma.SessionUpsertWithWhereUniqueWithoutActiveUserRoleInput[]
+  createMany?: Prisma.SessionCreateManyActiveUserRoleInputEnvelope
+  set?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  disconnect?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  delete?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  connect?: Prisma.SessionWhereUniqueInput | Prisma.SessionWhereUniqueInput[]
+  update?: Prisma.SessionUpdateWithWhereUniqueWithoutActiveUserRoleInput | Prisma.SessionUpdateWithWhereUniqueWithoutActiveUserRoleInput[]
+  updateMany?: Prisma.SessionUpdateManyWithWhereWithoutActiveUserRoleInput | Prisma.SessionUpdateManyWithWhereWithoutActiveUserRoleInput[]
+  deleteMany?: Prisma.SessionScalarWhereInput | Prisma.SessionScalarWhereInput[]
+}
+
 export type SessionCreateWithoutUserInput = {
   id?: string
   expiresAt: Date | string
@@ -456,6 +522,7 @@ export type SessionCreateWithoutUserInput = {
   ipAddress?: string | null
   userAgent?: string | null
   impersonatedBy?: string | null
+  activeUserRole?: Prisma.UserRoleCreateNestedOneWithoutActiveSessionsInput
 }
 
 export type SessionUncheckedCreateWithoutUserInput = {
@@ -467,6 +534,7 @@ export type SessionUncheckedCreateWithoutUserInput = {
   ipAddress?: string | null
   userAgent?: string | null
   impersonatedBy?: string | null
+  activeUserRoleId?: string | null
 }
 
 export type SessionCreateOrConnectWithoutUserInput = {
@@ -508,6 +576,57 @@ export type SessionScalarWhereInput = {
   userAgent?: Prisma.StringNullableFilter<"Session"> | string | null
   impersonatedBy?: Prisma.StringNullableFilter<"Session"> | string | null
   userId?: Prisma.StringFilter<"Session"> | string
+  activeUserRoleId?: Prisma.StringNullableFilter<"Session"> | string | null
+}
+
+export type SessionCreateWithoutActiveUserRoleInput = {
+  id?: string
+  expiresAt: Date | string
+  token: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ipAddress?: string | null
+  userAgent?: string | null
+  impersonatedBy?: string | null
+  user: Prisma.UserCreateNestedOneWithoutSessionsInput
+}
+
+export type SessionUncheckedCreateWithoutActiveUserRoleInput = {
+  id?: string
+  expiresAt: Date | string
+  token: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ipAddress?: string | null
+  userAgent?: string | null
+  impersonatedBy?: string | null
+  userId: string
+}
+
+export type SessionCreateOrConnectWithoutActiveUserRoleInput = {
+  where: Prisma.SessionWhereUniqueInput
+  create: Prisma.XOR<Prisma.SessionCreateWithoutActiveUserRoleInput, Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput>
+}
+
+export type SessionCreateManyActiveUserRoleInputEnvelope = {
+  data: Prisma.SessionCreateManyActiveUserRoleInput | Prisma.SessionCreateManyActiveUserRoleInput[]
+  skipDuplicates?: boolean
+}
+
+export type SessionUpsertWithWhereUniqueWithoutActiveUserRoleInput = {
+  where: Prisma.SessionWhereUniqueInput
+  update: Prisma.XOR<Prisma.SessionUpdateWithoutActiveUserRoleInput, Prisma.SessionUncheckedUpdateWithoutActiveUserRoleInput>
+  create: Prisma.XOR<Prisma.SessionCreateWithoutActiveUserRoleInput, Prisma.SessionUncheckedCreateWithoutActiveUserRoleInput>
+}
+
+export type SessionUpdateWithWhereUniqueWithoutActiveUserRoleInput = {
+  where: Prisma.SessionWhereUniqueInput
+  data: Prisma.XOR<Prisma.SessionUpdateWithoutActiveUserRoleInput, Prisma.SessionUncheckedUpdateWithoutActiveUserRoleInput>
+}
+
+export type SessionUpdateManyWithWhereWithoutActiveUserRoleInput = {
+  where: Prisma.SessionScalarWhereInput
+  data: Prisma.XOR<Prisma.SessionUpdateManyMutationInput, Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleInput>
 }
 
 export type SessionCreateManyUserInput = {
@@ -519,6 +638,7 @@ export type SessionCreateManyUserInput = {
   ipAddress?: string | null
   userAgent?: string | null
   impersonatedBy?: string | null
+  activeUserRoleId?: string | null
 }
 
 export type SessionUpdateWithoutUserInput = {
@@ -530,6 +650,7 @@ export type SessionUpdateWithoutUserInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeUserRole?: Prisma.UserRoleUpdateOneWithoutActiveSessionsNestedInput
 }
 
 export type SessionUncheckedUpdateWithoutUserInput = {
@@ -541,6 +662,7 @@ export type SessionUncheckedUpdateWithoutUserInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeUserRoleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type SessionUncheckedUpdateManyWithoutUserInput = {
@@ -552,6 +674,55 @@ export type SessionUncheckedUpdateManyWithoutUserInput = {
   ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeUserRoleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
+export type SessionCreateManyActiveUserRoleInput = {
+  id?: string
+  expiresAt: Date | string
+  token: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  ipAddress?: string | null
+  userAgent?: string | null
+  impersonatedBy?: string | null
+  userId: string
+}
+
+export type SessionUpdateWithoutActiveUserRoleInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  token?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  user?: Prisma.UserUpdateOneRequiredWithoutSessionsNestedInput
+}
+
+export type SessionUncheckedUpdateWithoutActiveUserRoleInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  token?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+}
+
+export type SessionUncheckedUpdateManyWithoutActiveUserRoleInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  token?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  ipAddress?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userAgent?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  impersonatedBy?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
 }
 
 
@@ -566,7 +737,9 @@ export type SessionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   userAgent?: boolean
   impersonatedBy?: boolean
   userId?: boolean
+  activeUserRoleId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  activeUserRole?: boolean | Prisma.Session$activeUserRoleArgs<ExtArgs>
 }, ExtArgs["result"]["session"]>
 
 export type SessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -579,7 +752,9 @@ export type SessionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   userAgent?: boolean
   impersonatedBy?: boolean
   userId?: boolean
+  activeUserRoleId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  activeUserRole?: boolean | Prisma.Session$activeUserRoleArgs<ExtArgs>
 }, ExtArgs["result"]["session"]>
 
 export type SessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -592,7 +767,9 @@ export type SessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   userAgent?: boolean
   impersonatedBy?: boolean
   userId?: boolean
+  activeUserRoleId?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  activeUserRole?: boolean | Prisma.Session$activeUserRoleArgs<ExtArgs>
 }, ExtArgs["result"]["session"]>
 
 export type SessionSelectScalar = {
@@ -605,23 +782,28 @@ export type SessionSelectScalar = {
   userAgent?: boolean
   impersonatedBy?: boolean
   userId?: boolean
+  activeUserRoleId?: boolean
 }
 
-export type SessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "expiresAt" | "token" | "createdAt" | "updatedAt" | "ipAddress" | "userAgent" | "impersonatedBy" | "userId", ExtArgs["result"]["session"]>
+export type SessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "expiresAt" | "token" | "createdAt" | "updatedAt" | "ipAddress" | "userAgent" | "impersonatedBy" | "userId" | "activeUserRoleId", ExtArgs["result"]["session"]>
 export type SessionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  activeUserRole?: boolean | Prisma.Session$activeUserRoleArgs<ExtArgs>
 }
 export type SessionIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  activeUserRole?: boolean | Prisma.Session$activeUserRoleArgs<ExtArgs>
 }
 export type SessionIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
+  activeUserRole?: boolean | Prisma.Session$activeUserRoleArgs<ExtArgs>
 }
 
 export type $SessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Session"
   objects: {
     user: Prisma.$UserPayload<ExtArgs>
+    activeUserRole: Prisma.$UserRolePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -633,6 +815,7 @@ export type $SessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     userAgent: string | null
     impersonatedBy: string | null
     userId: string
+    activeUserRoleId: string | null
   }, ExtArgs["result"]["session"]>
   composites: {}
 }
@@ -1028,6 +1211,7 @@ readonly fields: SessionFieldRefs;
 export interface Prisma__SessionClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  activeUserRole<T extends Prisma.Session$activeUserRoleArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Session$activeUserRoleArgs<ExtArgs>>): Prisma.Prisma__UserRoleClient<runtime.Types.Result.GetResult<Prisma.$UserRolePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1066,6 +1250,7 @@ export interface SessionFieldRefs {
   readonly userAgent: Prisma.FieldRef<"Session", 'String'>
   readonly impersonatedBy: Prisma.FieldRef<"Session", 'String'>
   readonly userId: Prisma.FieldRef<"Session", 'String'>
+  readonly activeUserRoleId: Prisma.FieldRef<"Session", 'String'>
 }
     
 
@@ -1464,6 +1649,25 @@ export type SessionDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Sessions to delete.
    */
   limit?: number
+}
+
+/**
+ * Session.activeUserRole
+ */
+export type Session$activeUserRoleArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserRole
+   */
+  select?: Prisma.UserRoleSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserRole
+   */
+  omit?: Prisma.UserRoleOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserRoleInclude<ExtArgs> | null
+  where?: Prisma.UserRoleWhereInput
 }
 
 /**

@@ -8,9 +8,11 @@ datasource db {
 }
 
 enum RoleType {
-  SUPER_USER
-  ADMIN
   ANGGOTA
+  KEPALA_BIDANG
+  PIC_MONITORING
+  KETUA
+  ADMIN
 }
 
 model Division {
@@ -65,18 +67,21 @@ model User {
 }
 
 model Session {
-  id             String   @id @default(cuid())
-  expiresAt      DateTime
-  token          String   @unique
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  ipAddress      String?
-  userAgent      String?
-  impersonatedBy String?
-  userId         String
-  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id               String    @id @default(cuid())
+  expiresAt        DateTime
+  token            String    @unique
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  ipAddress        String?
+  userAgent        String?
+  impersonatedBy   String?
+  userId           String
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  activeUserRoleId String?
+  activeUserRole   UserRole? @relation("SessionActiveRole", fields: [activeUserRoleId], references: [id], onDelete: SetNull)
 
   @@index([userId])
+  @@index([activeUserRoleId])
 }
 
 model Account {
@@ -121,9 +126,10 @@ model UserRole {
   grantedById String?
   grantedBy   User?     @relation("UserRoleGrantedBy", fields: [grantedById], references: [id], onDelete: SetNull)
   grantedAt   DateTime  @default(now())
-  revokedAt   DateTime?
-  revokedById String?
-  revokedBy   User?     @relation("UserRoleRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  revokedAt      DateTime?
+  revokedById    String?
+  revokedBy      User?     @relation("UserRoleRevokedBy", fields: [revokedById], references: [id], onDelete: SetNull)
+  activeSessions Session[] @relation("SessionActiveRole")
 
   @@index([userId, periodId, revokedAt])
   @@index([divisionId])

@@ -219,6 +219,7 @@ export type UserRoleWhereInput = {
   period?: Prisma.XOR<Prisma.PeriodScalarRelationFilter, Prisma.PeriodWhereInput>
   grantedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   revokedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  activeSessions?: Prisma.SessionListRelationFilter
 }
 
 export type UserRoleOrderByWithRelationInput = {
@@ -236,6 +237,7 @@ export type UserRoleOrderByWithRelationInput = {
   period?: Prisma.PeriodOrderByWithRelationInput
   grantedBy?: Prisma.UserOrderByWithRelationInput
   revokedBy?: Prisma.UserOrderByWithRelationInput
+  activeSessions?: Prisma.SessionOrderByRelationAggregateInput
 }
 
 export type UserRoleWhereUniqueInput = Prisma.AtLeast<{
@@ -256,6 +258,7 @@ export type UserRoleWhereUniqueInput = Prisma.AtLeast<{
   period?: Prisma.XOR<Prisma.PeriodScalarRelationFilter, Prisma.PeriodWhereInput>
   grantedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
   revokedBy?: Prisma.XOR<Prisma.UserNullableScalarRelationFilter, Prisma.UserWhereInput> | null
+  activeSessions?: Prisma.SessionListRelationFilter
 }, "id">
 
 export type UserRoleOrderByWithAggregationInput = {
@@ -298,6 +301,7 @@ export type UserRoleCreateInput = {
   period: Prisma.PeriodCreateNestedOneWithoutUserRolesInput
   grantedBy?: Prisma.UserCreateNestedOneWithoutGrantedRolesInput
   revokedBy?: Prisma.UserCreateNestedOneWithoutRevokedRolesInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUncheckedCreateInput = {
@@ -310,6 +314,7 @@ export type UserRoleUncheckedCreateInput = {
   grantedAt?: Date | string
   revokedAt?: Date | string | null
   revokedById?: string | null
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUpdateInput = {
@@ -322,6 +327,7 @@ export type UserRoleUpdateInput = {
   period?: Prisma.PeriodUpdateOneRequiredWithoutUserRolesNestedInput
   grantedBy?: Prisma.UserUpdateOneWithoutGrantedRolesNestedInput
   revokedBy?: Prisma.UserUpdateOneWithoutRevokedRolesNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateInput = {
@@ -334,6 +340,7 @@ export type UserRoleUncheckedUpdateInput = {
   grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleCreateManyInput = {
@@ -375,6 +382,11 @@ export type UserRoleListRelationFilter = {
 
 export type UserRoleOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type UserRoleNullableScalarRelationFilter = {
+  is?: Prisma.UserRoleWhereInput | null
+  isNot?: Prisma.UserRoleWhereInput | null
 }
 
 export type UserRoleCountOrderByAggregateInput = {
@@ -623,6 +635,22 @@ export type UserRoleUncheckedUpdateManyWithoutRevokedByNestedInput = {
   deleteMany?: Prisma.UserRoleScalarWhereInput | Prisma.UserRoleScalarWhereInput[]
 }
 
+export type UserRoleCreateNestedOneWithoutActiveSessionsInput = {
+  create?: Prisma.XOR<Prisma.UserRoleCreateWithoutActiveSessionsInput, Prisma.UserRoleUncheckedCreateWithoutActiveSessionsInput>
+  connectOrCreate?: Prisma.UserRoleCreateOrConnectWithoutActiveSessionsInput
+  connect?: Prisma.UserRoleWhereUniqueInput
+}
+
+export type UserRoleUpdateOneWithoutActiveSessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserRoleCreateWithoutActiveSessionsInput, Prisma.UserRoleUncheckedCreateWithoutActiveSessionsInput>
+  connectOrCreate?: Prisma.UserRoleCreateOrConnectWithoutActiveSessionsInput
+  upsert?: Prisma.UserRoleUpsertWithoutActiveSessionsInput
+  disconnect?: Prisma.UserRoleWhereInput | boolean
+  delete?: Prisma.UserRoleWhereInput | boolean
+  connect?: Prisma.UserRoleWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserRoleUpdateToOneWithWhereWithoutActiveSessionsInput, Prisma.UserRoleUpdateWithoutActiveSessionsInput>, Prisma.UserRoleUncheckedUpdateWithoutActiveSessionsInput>
+}
+
 export type EnumRoleTypeFieldUpdateOperationsInput = {
   set?: $Enums.RoleType
 }
@@ -636,6 +664,7 @@ export type UserRoleCreateWithoutDivisionInput = {
   period: Prisma.PeriodCreateNestedOneWithoutUserRolesInput
   grantedBy?: Prisma.UserCreateNestedOneWithoutGrantedRolesInput
   revokedBy?: Prisma.UserCreateNestedOneWithoutRevokedRolesInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUncheckedCreateWithoutDivisionInput = {
@@ -647,6 +676,7 @@ export type UserRoleUncheckedCreateWithoutDivisionInput = {
   grantedAt?: Date | string
   revokedAt?: Date | string | null
   revokedById?: string | null
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleCreateOrConnectWithoutDivisionInput = {
@@ -699,6 +729,7 @@ export type UserRoleCreateWithoutPeriodInput = {
   division?: Prisma.DivisionCreateNestedOneWithoutUserRolesInput
   grantedBy?: Prisma.UserCreateNestedOneWithoutGrantedRolesInput
   revokedBy?: Prisma.UserCreateNestedOneWithoutRevokedRolesInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUncheckedCreateWithoutPeriodInput = {
@@ -710,6 +741,7 @@ export type UserRoleUncheckedCreateWithoutPeriodInput = {
   grantedAt?: Date | string
   revokedAt?: Date | string | null
   revokedById?: string | null
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleCreateOrConnectWithoutPeriodInput = {
@@ -747,6 +779,7 @@ export type UserRoleCreateWithoutUserInput = {
   period: Prisma.PeriodCreateNestedOneWithoutUserRolesInput
   grantedBy?: Prisma.UserCreateNestedOneWithoutGrantedRolesInput
   revokedBy?: Prisma.UserCreateNestedOneWithoutRevokedRolesInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUncheckedCreateWithoutUserInput = {
@@ -758,6 +791,7 @@ export type UserRoleUncheckedCreateWithoutUserInput = {
   grantedAt?: Date | string
   revokedAt?: Date | string | null
   revokedById?: string | null
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleCreateOrConnectWithoutUserInput = {
@@ -779,6 +813,7 @@ export type UserRoleCreateWithoutGrantedByInput = {
   division?: Prisma.DivisionCreateNestedOneWithoutUserRolesInput
   period: Prisma.PeriodCreateNestedOneWithoutUserRolesInput
   revokedBy?: Prisma.UserCreateNestedOneWithoutRevokedRolesInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUncheckedCreateWithoutGrantedByInput = {
@@ -790,6 +825,7 @@ export type UserRoleUncheckedCreateWithoutGrantedByInput = {
   grantedAt?: Date | string
   revokedAt?: Date | string | null
   revokedById?: string | null
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleCreateOrConnectWithoutGrantedByInput = {
@@ -811,6 +847,7 @@ export type UserRoleCreateWithoutRevokedByInput = {
   division?: Prisma.DivisionCreateNestedOneWithoutUserRolesInput
   period: Prisma.PeriodCreateNestedOneWithoutUserRolesInput
   grantedBy?: Prisma.UserCreateNestedOneWithoutGrantedRolesInput
+  activeSessions?: Prisma.SessionCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleUncheckedCreateWithoutRevokedByInput = {
@@ -822,6 +859,7 @@ export type UserRoleUncheckedCreateWithoutRevokedByInput = {
   grantedById?: string | null
   grantedAt?: Date | string
   revokedAt?: Date | string | null
+  activeSessions?: Prisma.SessionUncheckedCreateNestedManyWithoutActiveUserRoleInput
 }
 
 export type UserRoleCreateOrConnectWithoutRevokedByInput = {
@@ -882,6 +920,70 @@ export type UserRoleUpdateManyWithWhereWithoutRevokedByInput = {
   data: Prisma.XOR<Prisma.UserRoleUpdateManyMutationInput, Prisma.UserRoleUncheckedUpdateManyWithoutRevokedByInput>
 }
 
+export type UserRoleCreateWithoutActiveSessionsInput = {
+  id?: string
+  role: $Enums.RoleType
+  grantedAt?: Date | string
+  revokedAt?: Date | string | null
+  user: Prisma.UserCreateNestedOneWithoutUserRolesInput
+  division?: Prisma.DivisionCreateNestedOneWithoutUserRolesInput
+  period: Prisma.PeriodCreateNestedOneWithoutUserRolesInput
+  grantedBy?: Prisma.UserCreateNestedOneWithoutGrantedRolesInput
+  revokedBy?: Prisma.UserCreateNestedOneWithoutRevokedRolesInput
+}
+
+export type UserRoleUncheckedCreateWithoutActiveSessionsInput = {
+  id?: string
+  userId: string
+  role: $Enums.RoleType
+  divisionId?: string | null
+  periodId: string
+  grantedById?: string | null
+  grantedAt?: Date | string
+  revokedAt?: Date | string | null
+  revokedById?: string | null
+}
+
+export type UserRoleCreateOrConnectWithoutActiveSessionsInput = {
+  where: Prisma.UserRoleWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserRoleCreateWithoutActiveSessionsInput, Prisma.UserRoleUncheckedCreateWithoutActiveSessionsInput>
+}
+
+export type UserRoleUpsertWithoutActiveSessionsInput = {
+  update: Prisma.XOR<Prisma.UserRoleUpdateWithoutActiveSessionsInput, Prisma.UserRoleUncheckedUpdateWithoutActiveSessionsInput>
+  create: Prisma.XOR<Prisma.UserRoleCreateWithoutActiveSessionsInput, Prisma.UserRoleUncheckedCreateWithoutActiveSessionsInput>
+  where?: Prisma.UserRoleWhereInput
+}
+
+export type UserRoleUpdateToOneWithWhereWithoutActiveSessionsInput = {
+  where?: Prisma.UserRoleWhereInput
+  data: Prisma.XOR<Prisma.UserRoleUpdateWithoutActiveSessionsInput, Prisma.UserRoleUncheckedUpdateWithoutActiveSessionsInput>
+}
+
+export type UserRoleUpdateWithoutActiveSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleTypeFieldUpdateOperationsInput | $Enums.RoleType
+  grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  user?: Prisma.UserUpdateOneRequiredWithoutUserRolesNestedInput
+  division?: Prisma.DivisionUpdateOneWithoutUserRolesNestedInput
+  period?: Prisma.PeriodUpdateOneRequiredWithoutUserRolesNestedInput
+  grantedBy?: Prisma.UserUpdateOneWithoutGrantedRolesNestedInput
+  revokedBy?: Prisma.UserUpdateOneWithoutRevokedRolesNestedInput
+}
+
+export type UserRoleUncheckedUpdateWithoutActiveSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumRoleTypeFieldUpdateOperationsInput | $Enums.RoleType
+  divisionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  periodId?: Prisma.StringFieldUpdateOperationsInput | string
+  grantedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  revokedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+}
+
 export type UserRoleCreateManyDivisionInput = {
   id?: string
   userId: string
@@ -902,6 +1004,7 @@ export type UserRoleUpdateWithoutDivisionInput = {
   period?: Prisma.PeriodUpdateOneRequiredWithoutUserRolesNestedInput
   grantedBy?: Prisma.UserUpdateOneWithoutGrantedRolesNestedInput
   revokedBy?: Prisma.UserUpdateOneWithoutRevokedRolesNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateWithoutDivisionInput = {
@@ -913,6 +1016,7 @@ export type UserRoleUncheckedUpdateWithoutDivisionInput = {
   grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateManyWithoutDivisionInput = {
@@ -946,6 +1050,7 @@ export type UserRoleUpdateWithoutPeriodInput = {
   division?: Prisma.DivisionUpdateOneWithoutUserRolesNestedInput
   grantedBy?: Prisma.UserUpdateOneWithoutGrantedRolesNestedInput
   revokedBy?: Prisma.UserUpdateOneWithoutRevokedRolesNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateWithoutPeriodInput = {
@@ -957,6 +1062,7 @@ export type UserRoleUncheckedUpdateWithoutPeriodInput = {
   grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateManyWithoutPeriodInput = {
@@ -1012,6 +1118,7 @@ export type UserRoleUpdateWithoutUserInput = {
   period?: Prisma.PeriodUpdateOneRequiredWithoutUserRolesNestedInput
   grantedBy?: Prisma.UserUpdateOneWithoutGrantedRolesNestedInput
   revokedBy?: Prisma.UserUpdateOneWithoutRevokedRolesNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateWithoutUserInput = {
@@ -1023,6 +1130,7 @@ export type UserRoleUncheckedUpdateWithoutUserInput = {
   grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateManyWithoutUserInput = {
@@ -1045,6 +1153,7 @@ export type UserRoleUpdateWithoutGrantedByInput = {
   division?: Prisma.DivisionUpdateOneWithoutUserRolesNestedInput
   period?: Prisma.PeriodUpdateOneRequiredWithoutUserRolesNestedInput
   revokedBy?: Prisma.UserUpdateOneWithoutRevokedRolesNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateWithoutGrantedByInput = {
@@ -1056,6 +1165,7 @@ export type UserRoleUncheckedUpdateWithoutGrantedByInput = {
   grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   revokedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateManyWithoutGrantedByInput = {
@@ -1078,6 +1188,7 @@ export type UserRoleUpdateWithoutRevokedByInput = {
   division?: Prisma.DivisionUpdateOneWithoutUserRolesNestedInput
   period?: Prisma.PeriodUpdateOneRequiredWithoutUserRolesNestedInput
   grantedBy?: Prisma.UserUpdateOneWithoutGrantedRolesNestedInput
+  activeSessions?: Prisma.SessionUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateWithoutRevokedByInput = {
@@ -1089,6 +1200,7 @@ export type UserRoleUncheckedUpdateWithoutRevokedByInput = {
   grantedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   grantedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  activeSessions?: Prisma.SessionUncheckedUpdateManyWithoutActiveUserRoleNestedInput
 }
 
 export type UserRoleUncheckedUpdateManyWithoutRevokedByInput = {
@@ -1102,6 +1214,35 @@ export type UserRoleUncheckedUpdateManyWithoutRevokedByInput = {
   revokedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
 }
 
+
+/**
+ * Count Type UserRoleCountOutputType
+ */
+
+export type UserRoleCountOutputType = {
+  activeSessions: number
+}
+
+export type UserRoleCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  activeSessions?: boolean | UserRoleCountOutputTypeCountActiveSessionsArgs
+}
+
+/**
+ * UserRoleCountOutputType without action
+ */
+export type UserRoleCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserRoleCountOutputType
+   */
+  select?: Prisma.UserRoleCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * UserRoleCountOutputType without action
+ */
+export type UserRoleCountOutputTypeCountActiveSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.SessionWhereInput
+}
 
 
 export type UserRoleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1119,6 +1260,8 @@ export type UserRoleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   period?: boolean | Prisma.PeriodDefaultArgs<ExtArgs>
   grantedBy?: boolean | Prisma.UserRole$grantedByArgs<ExtArgs>
   revokedBy?: boolean | Prisma.UserRole$revokedByArgs<ExtArgs>
+  activeSessions?: boolean | Prisma.UserRole$activeSessionsArgs<ExtArgs>
+  _count?: boolean | Prisma.UserRoleCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["userRole"]>
 
 export type UserRoleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -1174,6 +1317,8 @@ export type UserRoleInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   period?: boolean | Prisma.PeriodDefaultArgs<ExtArgs>
   grantedBy?: boolean | Prisma.UserRole$grantedByArgs<ExtArgs>
   revokedBy?: boolean | Prisma.UserRole$revokedByArgs<ExtArgs>
+  activeSessions?: boolean | Prisma.UserRole$activeSessionsArgs<ExtArgs>
+  _count?: boolean | Prisma.UserRoleCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserRoleIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -1198,6 +1343,7 @@ export type $UserRolePayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     period: Prisma.$PeriodPayload<ExtArgs>
     grantedBy: Prisma.$UserPayload<ExtArgs> | null
     revokedBy: Prisma.$UserPayload<ExtArgs> | null
+    activeSessions: Prisma.$SessionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1608,6 +1754,7 @@ export interface Prisma__UserRoleClient<T, Null = never, ExtArgs extends runtime
   period<T extends Prisma.PeriodDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.PeriodDefaultArgs<ExtArgs>>): Prisma.Prisma__PeriodClient<runtime.Types.Result.GetResult<Prisma.$PeriodPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   grantedBy<T extends Prisma.UserRole$grantedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserRole$grantedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   revokedBy<T extends Prisma.UserRole$revokedByArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserRole$revokedByArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  activeSessions<T extends Prisma.UserRole$activeSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserRole$activeSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$SessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2101,6 +2248,30 @@ export type UserRole$revokedByArgs<ExtArgs extends runtime.Types.Extensions.Inte
    */
   include?: Prisma.UserInclude<ExtArgs> | null
   where?: Prisma.UserWhereInput
+}
+
+/**
+ * UserRole.activeSessions
+ */
+export type UserRole$activeSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Session
+   */
+  select?: Prisma.SessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Session
+   */
+  omit?: Prisma.SessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.SessionInclude<ExtArgs> | null
+  where?: Prisma.SessionWhereInput
+  orderBy?: Prisma.SessionOrderByWithRelationInput | Prisma.SessionOrderByWithRelationInput[]
+  cursor?: Prisma.SessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.SessionScalarFieldEnum | Prisma.SessionScalarFieldEnum[]
 }
 
 /**
