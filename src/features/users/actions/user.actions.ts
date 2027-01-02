@@ -6,7 +6,7 @@ import { logAudit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
 import {
   ForbiddenError,
-  requireSuperUserForAction,
+  requireActivePermissionForAction,
   UnauthorizedError,
 } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -56,7 +56,7 @@ export async function createUserAction(
   rawInput: unknown
 ): Promise<ActionResult<{ id: string }>> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("users:manage");
     const parsed = createUserSchema.safeParse(rawInput);
     if (!parsed.success) {
       return {
@@ -137,7 +137,7 @@ export async function updateUserAction(
   rawInput: unknown
 ): Promise<ActionResult> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("users:manage");
     const parsed = updateUserSchema.safeParse(rawInput);
     if (!parsed.success) {
       return {
@@ -174,7 +174,7 @@ export async function importUsersCsvAction(
   rawInput: unknown
 ): Promise<ActionResult<CsvImportResultDTO>> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("users:manage");
     const parsed = csvImportSchema.safeParse(rawInput);
     if (!parsed.success) {
       return {
@@ -269,7 +269,7 @@ export async function toggleUserActiveAction(
   rawInput: unknown
 ): Promise<ActionResult> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("users:manage");
     const parsed = toggleActiveSchema.safeParse(rawInput);
     if (!parsed.success) {
       return { ok: false, error: "Input status tidak valid." };
@@ -317,7 +317,7 @@ export async function resetUserPasswordAction(
   rawInput: unknown
 ): Promise<ActionResult> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("users:manage");
     const parsed = resetPasswordSchema.safeParse(rawInput);
     if (!parsed.success) {
       return {

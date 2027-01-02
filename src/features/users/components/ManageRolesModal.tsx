@@ -1,7 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Loader2, Plus, Trash2 } from "lucide-react";
+import {
+  AlertCircle,
+  AlertTriangle,
+  Loader2,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -22,7 +28,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { formatDateTimeID } from "@/lib/utils";
+import {
+  ROLE_META,
+  ROLE_TYPES,
+  formatRoleScopeLabel,
+  roleRequiresDivision,
+} from "@/lib/permissions";
+import { cn, formatDateTimeID } from "@/lib/utils";
 import type { DivisionDTO, RoleType } from "@/types/shared";
 import {
   useGrantUserRoleMutation,
@@ -34,16 +46,19 @@ import type { ManagedUserDTO } from "../types/users.types";
 interface ManageRolesModalProps {
   user: ManagedUserDTO | null;
   divisions: DivisionDTO[];
+  activeKetua: { userId: string; name: string } | null;
   onClose: () => void;
 }
 
 function ManageRolesContent({
   user,
   divisions,
+  activeKetua,
   onClose,
 }: {
   user: ManagedUserDTO;
   divisions: DivisionDTO[];
+  activeKetua: { userId: string; name: string } | null;
   onClose: () => void;
 }) {
   const grantMutation = useGrantUserRoleMutation();
@@ -61,12 +76,17 @@ function ManageRolesContent({
     reValidateMode: "onChange",
     defaultValues: {
       userId: user.id,
-      role: "ADMIN",
+      role: "KEPALA_BIDANG",
       divisionId: divisions[0]?.id ?? "",
     },
   });
 
   const selectedRole = useWatch({ control, name: "role" });
+  const needsDivision = roleRequiresDivision(selectedRole);
+  const willReassignKetua =
+    selectedRole === "KETUA" &&
+    activeKetua !== null &&
+    activeKetua.userId !== user.id;
   const isBusy = grantMutation.isPending || revokeMutation.isPending;
   const revokingId = revokeMutation.isPending
     ? revokeMutation.variables?.userRoleId ?? null
@@ -77,7 +97,7 @@ function ManageRolesContent({
       await grantMutation.mutateAsync({
         userId: user.id,
         role: values.role,
-        divisionId: values.role === "SUPER_USER" ? null : values.divisionId,
+        divisionId: roleRequiresDivision(values.role) ? values.divisionId : null,
       });
     } catch (err) {
       setError("root.server", {
@@ -128,47 +148,45 @@ function ManageRolesContent({
           </p>
         ) : (
           <div className="space-y-1.5">
-            {user.activeRoles.map((r) => (
-              <div
-                key={r.id}
-                className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2"
-              >
-                <div className="flex flex-wrap items-center gap-2">
-                  <Badge
-                    variant={
-                      r.role === "SUPER_USER"
-                        ? "destructive"
-                        : r.role === "ADMIN"
-                        ? "default"
-                        : "secondary"
-                    }
-                  >
-                    {r.role}
-                  </Badge>
-                  <span className="text-xs font-medium text-foreground">
-                    {r.divisionName ?? "Global"}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground">
-                    ({r.periodLabel})
-                  </span>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  disabled={isBusy}
-                  onClick={() => void handleRevoke(r.id)}
-                  className="cursor-pointer gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            {user.activeRoles.map((r) => {
+              const meta = ROLE_META[r.role];
+              return (
+                <div
+                  key={r.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-muted/40 px-3 py-2"
                 >
-                  {revokingId === r.id ? (
-                    <Loader2 className="size-3.5 animate-spin" />
-                  ) : (
-                    <Trash2 className="size-3.5" />
-                  )}
-                  <span>Cabut</span>
-                </Button>
-              </div>
-            ))}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge
+                      variant="outline"
+                      className={cn("border font-medium", meta.badgeClassName)}
+                    >
+                      {meta.shortLabel}
+                    </Badge>
+                    <span className="text-xs font-medium text-foreground">
+                      {formatRoleScopeLabel(r)}
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      ({r.periodLabel})
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={isBusy}
+                    onClick={() => void handleRevoke(r.id)}
+                    className="cursor-pointer gap-1 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                  >
+                    {revokingId === r.id ? (
+                      <Loader2 className="size-3.5 animate-spin" />
+                    ) : (
+                      <Trash2 className="size-3.5" />
+                    )}
+                    <span>Cabut</span>
+                  </Button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -201,12 +219,20 @@ function ManageRolesContent({
                     id="mr-role"
                     className="h-9 w-full rounded-xl bg-card"
                   >
-                    <SelectValue />
+                    <SelectValue placeholder="Pilih role">
+                      {(val: string | null) =>
+                        val && val in ROLE_META
+                          ? ROLE_META[val as RoleType].label
+                          : "Pilih role"
+                      }
+                    </SelectValue>
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ANGGOTA">ANGGOTA</SelectItem>
-                    <SelectItem value="ADMIN">ADMIN</SelectItem>
-                    <SelectItem value="SUPER_USER">SUPER_USER</SelectItem>
+                    {ROLE_TYPES.map((roleType) => (
+                      <SelectItem key={roleType} value={roleType}>
+                        {ROLE_META[roleType].label}
+                      </SelectItem>
+                    ))}
                   </SelectContent>
                 </Select>
                 {fieldState.invalid && <FieldError errors={[fieldState.error]} />}
@@ -214,7 +240,7 @@ function ManageRolesContent({
             )}
           />
 
-          {selectedRole !== "SUPER_USER" && (
+          {needsDivision ? (
             <Controller
               control={control}
               name="divisionId"
@@ -257,8 +283,28 @@ function ManageRolesContent({
                 </Field>
               )}
             />
+          ) : (
+            <div className="flex flex-col justify-end pb-1">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Cakupan otomatis:{" "}
+                <span className="font-semibold text-foreground">Global</span>
+              </p>
+            </div>
           )}
         </div>
+
+        {willReassignKetua && (
+          <Alert className="rounded-xl border-amber-300 bg-amber-50 px-3 py-2 text-amber-900">
+            <AlertTriangle className="text-amber-700" />
+            <AlertDescription className="text-[11px] leading-relaxed text-amber-900">
+              Saat ini role <strong>Ketua Organisasi</strong> dipegang oleh{" "}
+              <strong>{activeKetua.name}</strong>. Memberikan role ini akan
+              otomatis mencabut jabatan Ketua sebelumnya dan me-reset sesi aktif
+              terkait (tercatat di Audit Log sebagai{" "}
+              <code className="font-mono">KETUA_REASSIGNED</code>).
+            </AlertDescription>
+          </Alert>
+        )}
 
         <Button
           type="submit"
@@ -270,7 +316,7 @@ function ManageRolesContent({
           ) : (
             <Plus className="size-3.5" />
           )}
-          <span>Berikan Role</span>
+          <span>{willReassignKetua ? "Reassign Ketua" : "Berikan Role"}</span>
         </Button>
       </form>
 
@@ -286,7 +332,8 @@ function ManageRolesContent({
                 className="flex items-center justify-between text-[11px] text-muted-foreground"
               >
                 <span>
-                  {r.role} · {r.divisionName ?? "Global"} ({r.periodLabel})
+                  {ROLE_META[r.role].shortLabel} · {formatRoleScopeLabel(r)} (
+                  {r.periodLabel})
                 </span>
                 <span>
                   Dicabut {r.revokedAt ? formatDateTimeID(r.revokedAt) : "-"}
@@ -315,6 +362,7 @@ function ManageRolesContent({
 export function ManageRolesModal({
   user,
   divisions,
+  activeKetua,
   onClose,
 }: ManageRolesModalProps) {
   return (
@@ -325,9 +373,9 @@ export function ManageRolesModal({
             Kelola Role — {user?.name}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Mendukung rangkap jabatan (*scoped multi-role*). Mencabut role
-            ADMIN/SUPER_USER otomatis menghapus sesi aktif agar izin langsung
-            diperbarui.
+            Mendukung rangkap jabatan 5-role ter-scope. Setiap sesi hanya
+            mengaktifkan 1 role. Mencabut role langsung me-reset sesi yang
+            memakainya.
           </DialogDescription>
         </DialogHeader>
 
@@ -336,6 +384,7 @@ export function ManageRolesModal({
             key={user.id}
             user={user}
             divisions={divisions}
+            activeKetua={activeKetua}
             onClose={onClose}
           />
         )}

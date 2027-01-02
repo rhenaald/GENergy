@@ -11,6 +11,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ROLE_META, formatRoleScopeLabel } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import type { ManagedUserDTO } from "../types/users.types";
 
 interface UsersTableProps {
@@ -80,21 +82,24 @@ export function UsersTable({
                       {user.activeRoles.length === 0 ? (
                         <Badge variant="outline">Tanpa role</Badge>
                       ) : (
-                        user.activeRoles.map((r) => (
-                          <Badge
-                            key={r.id}
-                            variant={
-                              r.role === "SUPER_USER"
-                                ? "destructive"
-                                : r.role === "ADMIN"
-                                ? "default"
-                                : "secondary"
-                            }
-                          >
-                            {r.role}
-                            {r.divisionName ? ` · ${r.divisionName}` : ""}
-                          </Badge>
-                        ))
+                        user.activeRoles.map((r) => {
+                          const meta = ROLE_META[r.role];
+                          return (
+                            <Badge
+                              key={r.id}
+                              variant="outline"
+                              className={cn(
+                                "border font-medium",
+                                meta.badgeClassName
+                              )}
+                            >
+                              {meta.shortLabel}
+                              {r.divisionName
+                                ? ` · ${r.divisionName}`
+                                : ` · ${formatRoleScopeLabel(r)}`}
+                            </Badge>
+                          );
+                        })
                       )}
                     </div>
                   </TableCell>

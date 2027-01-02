@@ -1,10 +1,10 @@
 import { Suspense } from "react";
 import { AuditView } from "@/features/users";
 import { listAuditLogs } from "@/features/users/server";
-import { requireSuperUser } from "@/lib/auth-guard";
+import { requireActivePermission } from "@/lib/auth-guard";
 
 async function AuditContent() {
-  await requireSuperUser();
+  await requireActivePermission("audit:view");
   const logs = await listAuditLogs({ limit: 200 });
   return <AuditView logs={logs} />;
 }

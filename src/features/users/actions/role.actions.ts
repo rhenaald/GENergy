@@ -6,10 +6,10 @@ import { logAudit } from "@/lib/audit";
 import { auth } from "@/lib/auth";
 import {
   ForbiddenError,
-  requireSuperUserForAction,
+  requireActivePermissionForAction,
   UnauthorizedError,
 } from "@/lib/auth-guard";
-import { deriveSummaryRole } from "@/lib/permissions";
+import { deriveSummaryRole, roleRequiresDivision } from "@/lib/permissions";
 import { prisma } from "@/lib/prisma";
 import { grantRoleSchema, revokeRoleSchema } from "../schemas/user.schema";
 
@@ -47,7 +47,7 @@ export async function grantUserRoleAction(
   rawInput: unknown
 ): Promise<RoleActionResult> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("roles:manage");
     const parsed = grantRoleSchema.safeParse(rawInput);
     if (!parsed.success) {
       return {
@@ -65,8 +65,26 @@ export async function grantUserRoleAction(
       return { ok: false, error: "Tidak ada periode kepengurusan aktif." };
     }
 
-    const divisionId =
-      parsed.data.role === "SUPER_USER" ? null : parsed.data.divisionId ?? null;
+    const requiresDivision = roleRequiresDivision(parsed.data.role);
+    const divisionId = requiresDivision
+      ? parsed.data.divisionId?.trim() || null
+      : null;
+
+    if (requiresDivision) {
+      if (!divisionId) {
+        return {
+          ok: false,
+          error: "Divisi wajib dipilih untuk role ini.",
+        };
+      }
+      const divisionExists = await prisma.division.findUnique({
+        where: { id: divisionId },
+        select: { id: true },
+      });
+      if (!divisionExists) {
+        return { ok: false, error: "Divisi cakupan tidak ditemukan." };
+      }
+    }
 
     const existing = await prisma.userRole.findFirst({
       where: {
@@ -86,7 +104,47 @@ export async function grantUserRoleAction(
       };
     }
 
+    const previousKetuaUserIds: string[] = [];
+
     await prisma.$transaction(async (tx) => {
+      if (parsed.data.role === "KETUA") {
+        const currentKetuaRoles = await tx.userRole.findMany({
+          where: {
+            role: "KETUA",
+            periodId: activePeriod.id,
+            revokedAt: null,
+          },
+          select: { id: true, userId: true },
+        });
+
+        for (const prev of currentKetuaRoles) {
+          previousKetuaUserIds.push(prev.userId);
+          await tx.userRole.update({
+            where: { id: prev.id },
+            data: {
+              revokedAt: new Date(),
+              revokedById: session.user.id,
+            },
+          });
+          await tx.session.updateMany({
+            where: { activeUserRoleId: prev.id },
+            data: { activeUserRoleId: null },
+          });
+          await logAudit({
+            actorId: session.user.id,
+            action: "KETUA_REASSIGNED",
+            entityType: "UserRole",
+            entityId: prev.id,
+            metadata: {
+              previousKetuaUserId: prev.userId,
+              newKetuaUserId: parsed.data.userId,
+              periodId: activePeriod.id,
+            },
+            tx,
+          });
+        }
+      }
+
       const created = await tx.userRole.create({
         data: {
           userId: parsed.data.userId,
@@ -111,9 +169,13 @@ export async function grantUserRoleAction(
     });
 
     await syncSummaryRole(parsed.data.userId, activePeriod.id);
+    for (const prevUserId of new Set(previousKetuaUserIds)) {
+      await syncSummaryRole(prevUserId, activePeriod.id);
+    }
 
     revalidatePath("/users");
     revalidatePath("/audit");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
     return handleRoleError(err, "Gagal menambahkan role.");
@@ -124,7 +186,7 @@ export async function revokeUserRoleAction(
   rawInput: unknown
 ): Promise<RoleActionResult> {
   try {
-    const session = await requireSuperUserForAction();
+    const session = await requireActivePermissionForAction("roles:manage");
     const parsed = revokeRoleSchema.safeParse(rawInput);
     if (!parsed.success) {
       return { ok: false, error: "ID role tidak valid." };
@@ -146,25 +208,25 @@ export async function revokeUserRoleAction(
       return { ok: false, error: "Role tidak ditemukan atau sudah dicabut." };
     }
 
-    if (target.role === "SUPER_USER") {
-      const remainingSuperUsers = await prisma.userRole.count({
+    if (target.role === "ADMIN") {
+      const remainingAdmins = await prisma.userRole.count({
         where: {
-          role: "SUPER_USER",
+          role: "ADMIN",
           periodId: target.periodId,
           revokedAt: null,
           id: { not: target.id },
         },
       });
-      if (remainingSuperUsers === 0) {
+      if (remainingAdmins === 0) {
         return {
           ok: false,
-          error: "Tidak dapat mencabut SUPER_USER terakhir pada periode ini.",
+          error: "Tidak dapat mencabut ADMIN terakhir pada periode ini.",
         };
       }
       if (target.userId === session.user.id) {
         return {
           ok: false,
-          error: "Anda tidak dapat mencabut role SUPER_USER milik Anda sendiri.",
+          error: "Anda tidak dapat mencabut role ADMIN milik Anda sendiri.",
         };
       }
     }
@@ -176,6 +238,11 @@ export async function revokeUserRoleAction(
           revokedAt: new Date(),
           revokedById: session.user.id,
         },
+      });
+      // Immediately clear activeUserRoleId on any session currently using the revoked role
+      await tx.session.updateMany({
+        where: { activeUserRoleId: target.id },
+        data: { activeUserRoleId: null },
       });
       await logAudit({
         actorId: session.user.id,
@@ -193,8 +260,8 @@ export async function revokeUserRoleAction(
 
     await syncSummaryRole(target.userId, target.periodId);
 
-    // Revoke active sessions immediately when an administrative role is revoked
-    if (target.role === "ADMIN" || target.role === "SUPER_USER") {
+    // Revoke active sessions immediately when an ADMIN role is revoked
+    if (target.role === "ADMIN") {
       await auth.api
         .revokeUserSessions({
           body: { userId: target.userId },
@@ -207,6 +274,7 @@ export async function revokeUserRoleAction(
 
     revalidatePath("/users");
     revalidatePath("/audit");
+    revalidatePath("/", "layout");
     return { ok: true };
   } catch (err) {
     return handleRoleError(err, "Gagal mencabut role.");

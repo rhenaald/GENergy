@@ -1,5 +1,5 @@
 import "server-only";
-import { requireSuperUser } from "@/lib/auth-guard";
+import { requireActivePermission } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import type { DivisionDTO } from "@/types/shared";
 import type { AuditLogDTO, ManagedUserDTO } from "../types/users.types";
@@ -16,7 +16,7 @@ export async function listDivisions(): Promise<DivisionDTO[]> {
 }
 
 export async function listUsersWithActiveRoles(): Promise<ManagedUserDTO[]> {
-  await requireSuperUser();
+  await requireActivePermission("users:manage");
 
   const users = await prisma.user.findMany({
     orderBy: [{ isActive: "desc" }, { name: "asc" }],
@@ -87,7 +87,7 @@ export async function listAuditLogs(options?: {
   action?: string;
   limit?: number;
 }): Promise<AuditLogDTO[]> {
-  await requireSuperUser();
+  await requireActivePermission("audit:view");
 
   const where =
     options?.action && options.action !== "ALL"

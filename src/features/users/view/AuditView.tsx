@@ -27,6 +27,8 @@ const ACTION_FILTERS = [
   "PASSWORD_RESET",
   "ROLE_GRANTED",
   "ROLE_REVOKED",
+  "ACTIVE_ROLE_SWITCHED",
+  "KETUA_REASSIGNED",
 ] as const;
 
 interface AuditViewProps {

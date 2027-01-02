@@ -101,16 +101,26 @@ export const importCsvFormSchema = z
     }
   });
 
+const SCOPED_ROLE_VALUES = new Set(["ANGGOTA", "KEPALA_BIDANG", "PIC_MONITORING"]);
+
 export const grantRoleSchema = z
   .object({
     userId: z.string().trim().min(1),
-    role: z.enum(["SUPER_USER", "ADMIN", "ANGGOTA"]),
+    role: z.enum([
+      "ANGGOTA",
+      "KEPALA_BIDANG",
+      "PIC_MONITORING",
+      "KETUA",
+      "ADMIN",
+    ]),
     divisionId: z.string().trim().nullable().optional(),
   })
   .refine(
-    (data) => data.role === "SUPER_USER" || Boolean(data.divisionId?.trim()),
+    (data) =>
+      !SCOPED_ROLE_VALUES.has(data.role) || Boolean(data.divisionId?.trim()),
     {
-      message: "Divisi wajib dipilih untuk role ADMIN atau ANGGOTA.",
+      message:
+        "Divisi wajib dipilih untuk role ANGGOTA, KEPALA_BIDANG, atau PIC_MONITORING.",
       path: ["divisionId"],
     }
   );

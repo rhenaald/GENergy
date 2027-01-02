@@ -4,10 +4,10 @@ import {
   listDivisions,
   listUsersWithActiveRoles,
 } from "@/features/users/server";
-import { requireSuperUser } from "@/lib/auth-guard";
+import { requireActivePermission } from "@/lib/auth-guard";
 
 async function UsersContent() {
-  const session = await requireSuperUser();
+  const session = await requireActivePermission("users:manage");
   const [users, divisions] = await Promise.all([
     listUsersWithActiveRoles(),
     listDivisions(),

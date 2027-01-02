@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, History, Plus, Search, Upload } from "lucide-react";
+import { History, Plus, Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { DivisionDTO } from "@/types/shared";
@@ -47,6 +47,12 @@ export function UsersView({
 
   const roleTarget = initialUsers.find((u) => u.id === roleUserId) ?? null;
   const resetTarget = initialUsers.find((u) => u.id === resetUserId) ?? null;
+  const activeKetuaUser = initialUsers.find((u) =>
+    u.activeRoles.some((r) => r.role === "KETUA")
+  );
+  const activeKetua = activeKetuaUser
+    ? { userId: activeKetuaUser.id, name: activeKetuaUser.name }
+    : null;
   const togglingId = toggleActiveMutation.isPending
     ? toggleActiveMutation.variables?.userId ?? null
     : null;
@@ -67,8 +73,8 @@ export function UsersView({
               Manajemen Akun &amp; Role
             </h1>
             <p className="text-xs text-muted-foreground">
-              Kelola akun anggota, penugasan rangkap jabatan, dan reset password
-              (khusus Super User).
+              Kelola akun anggota, penugasan 5-role ter-scope, reassign Ketua,
+              dan reset password (khusus Admin / Medinkom).
             </p>
           </div>
         </div>
@@ -132,6 +138,7 @@ export function UsersView({
       <ManageRolesModal
         user={roleTarget}
         divisions={divisions}
+        activeKetua={activeKetua}
         onClose={() => setRoleUserId(null)}
       />
       <ResetPasswordModal
