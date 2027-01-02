@@ -13,7 +13,9 @@ export type AuditAction =
   | "PASSWORD_CHANGED"
   | "PASSWORD_RESET"
   | "ROLE_GRANTED"
-  | "ROLE_REVOKED";
+  | "ROLE_REVOKED"
+  | "ACTIVE_ROLE_SWITCHED"
+  | "KETUA_REASSIGNED";
 
 export async function logAudit({
   actorId,

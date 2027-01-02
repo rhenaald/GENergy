@@ -1,10 +1,19 @@
 import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
-import type { RoleType, SessionContextDTO, UserRoleDTO } from "@/types/shared";
+import { forbidden, redirect } from "next/navigation";
+import type {
+  PermissionKey,
+  SessionContextDTO,
+  UserRoleDTO,
+} from "@/types/shared";
 import { auth } from "./auth";
-import { deriveSummaryRole, hasScopedRole, isSuperUser } from "./permissions";
+import {
+  deriveSummaryRole,
+  getActiveScopeDivisionId,
+  getRoleLandingPath,
+  hasActivePermission,
+} from "./permissions";
 import { prisma } from "./prisma";
 
 export class UnauthorizedError extends Error {
@@ -38,7 +47,7 @@ export const getCurrentSession = cache(
       return null;
     }
 
-    const [dbUser, activePeriod] = await Promise.all([
+    const [dbUser, dbSession, activePeriod] = await Promise.all([
       prisma.user.findUnique({
         where: { id: rawSession.user.id },
         select: {
@@ -54,6 +63,10 @@ export const getCurrentSession = cache(
           mustChangePassword: true,
         },
       }),
+      prisma.session.findUnique({
+        where: { id: rawSession.session.id },
+        select: { id: true, activeUserRoleId: true },
+      }),
       prisma.period.findFirst({
         where: { isActive: true },
         orderBy: { startDate: "desc" },
@@ -61,7 +74,7 @@ export const getCurrentSession = cache(
       }),
     ]);
 
-    if (!dbUser || !dbUser.isActive) {
+    if (!dbUser || !dbUser.isActive || !dbSession) {
       return null;
     }
 
@@ -93,8 +106,35 @@ export const getCurrentSession = cache(
       grantedAt: row.grantedAt.toISOString(),
     }));
 
+    // Strict activeRole resolution driven solely by DB Session.activeUserRoleId
+    let activeRole: UserRoleDTO | null = null;
+    let nextSessionRoleId: string | null = dbSession.activeUserRoleId;
+
+    if (activeRoles.length === 0) {
+      activeRole = null;
+      nextSessionRoleId = null;
+    } else if (activeRoles.length === 1) {
+      activeRole = activeRoles[0];
+      nextSessionRoleId = activeRoles[0].id;
+    } else {
+      const matched = dbSession.activeUserRoleId
+        ? activeRoles.find((r) => r.id === dbSession.activeUserRoleId) ?? null
+        : null;
+      activeRole = matched;
+      nextSessionRoleId = matched ? matched.id : null;
+    }
+
+    if (nextSessionRoleId !== dbSession.activeUserRoleId) {
+      await prisma.session
+        .update({
+          where: { id: dbSession.id },
+          data: { activeUserRoleId: nextSessionRoleId },
+        })
+        .catch(() => {});
+    }
+
     return {
-      sessionId: rawSession.session.id,
+      sessionId: dbSession.id,
       activePeriod,
       user: {
         id: dbUser.id,
@@ -108,6 +148,7 @@ export const getCurrentSession = cache(
         isActive: dbUser.isActive,
         mustChangePassword: dbUser.mustChangePassword,
         summaryRole: deriveSummaryRole(activeRoles),
+        activeRole,
         activeRoles,
       },
     };
@@ -121,7 +162,13 @@ export async function redirectIfAuthenticated(): Promise<void> {
   if (session.user.mustChangePassword) {
     redirect("/settings?forcePasswordChange=1");
   }
-  redirect("/portal");
+  if (session.user.activeRoles.length >= 2 && !session.user.activeRole) {
+    redirect("/select-role");
+  }
+  if (session.user.activeRole) {
+    redirect(getRoleLandingPath(session.user.activeRole.role));
+  }
+  redirect("/select-role");
 }
 
 export async function requireSession(options?: {
@@ -145,36 +192,63 @@ export async function requireSessionForAction(options?: {
     throw new UnauthorizedError();
   }
   if (session.user.mustChangePassword && !options?.allowPasswordChange) {
+    throw new ForbiddenError("Anda wajib mengganti password terlebih dahulu.");
+  }
+  return session;
+}
+
+export async function requireActiveRole(options?: {
+  allowPasswordChange?: boolean;
+}): Promise<SessionContextDTO & { activeRole: UserRoleDTO }> {
+  const session = await requireSession(options);
+  if (session.user.activeRoles.length === 0) {
+    forbidden();
+  }
+  if (!session.user.activeRole) {
+    redirect("/select-role");
+  }
+  return { ...session, activeRole: session.user.activeRole };
+}
+
+export async function requireActivePermission(
+  permission: PermissionKey,
+  options?: { allowPasswordChange?: boolean }
+): Promise<SessionContextDTO & { activeRole: UserRoleDTO }> {
+  const session = await requireActiveRole(options);
+  if (!hasActivePermission(session.activeRole, permission)) {
+    forbidden();
+  }
+  return session;
+}
+
+export async function requireActivePermissionForAction(
+  permission: PermissionKey,
+  options?: { allowPasswordChange?: boolean }
+): Promise<SessionContextDTO & { activeRole: UserRoleDTO }> {
+  const session = await requireSessionForAction(options);
+  if (!session.user.activeRole) {
     throw new ForbiddenError(
-      "Anda wajib mengganti password terlebih dahulu."
+      "Silakan pilih mode role aktif terlebih dahulu."
     );
   }
-  return session;
+  if (!hasActivePermission(session.user.activeRole, permission)) {
+    throw new ForbiddenError(
+      "Akses ditolak untuk mode role aktif Anda saat ini."
+    );
+  }
+  return { ...session, activeRole: session.user.activeRole };
 }
 
-export async function requireSuperUser(): Promise<SessionContextDTO> {
-  const session = await requireSession();
-  if (!isSuperUser(session.user.activeRoles)) {
-    redirect("/portal");
+export async function requireScopedDivision(
+  targetDivisionId: string,
+  permission: PermissionKey
+): Promise<SessionContextDTO & { activeRole: UserRoleDTO; scopeDivisionId: string }> {
+  const session = await requireActivePermissionForAction(permission);
+  const scopeDivisionId = getActiveScopeDivisionId(session.activeRole);
+  if (!scopeDivisionId || scopeDivisionId !== targetDivisionId) {
+    throw new ForbiddenError(
+      "Anda hanya berwenang mengakses data divisi sesuai role aktif."
+    );
   }
-  return session;
-}
-
-export async function requireSuperUserForAction(): Promise<SessionContextDTO> {
-  const session = await requireSessionForAction();
-  if (!isSuperUser(session.user.activeRoles)) {
-    throw new ForbiddenError("Hanya Super User yang dapat mengakses fitur ini.");
-  }
-  return session;
-}
-
-export async function requireRole(
-  role: RoleType,
-  divisionId?: string
-): Promise<SessionContextDTO> {
-  const session = await requireSession();
-  if (!hasScopedRole(session.user.activeRoles, role, divisionId)) {
-    redirect("/portal");
-  }
-  return session;
+  return { ...session, scopeDivisionId };
 }

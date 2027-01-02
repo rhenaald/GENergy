@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 
 const PROTECTED_PREFIXES = [
+  "/select-role",
   "/portal",
   "/events",
   "/tasks",
@@ -54,9 +55,46 @@ export async function proxy(request: NextRequest) {
         return NextResponse.next();
       }
 
-      const targetPath = dbUser.mustChangePassword
-        ? "/settings?forcePasswordChange=1"
-        : "/portal";
+      if (dbUser.mustChangePassword) {
+        return NextResponse.redirect(
+          new URL("/settings?forcePasswordChange=1", request.url)
+        );
+      }
+
+      const activePeriod = await prisma.period.findFirst({
+        where: { isActive: true },
+        orderBy: { startDate: "desc" },
+        select: { id: true },
+      });
+
+      const [dbSession, activeRoleRows] = await Promise.all([
+        prisma.session.findUnique({
+          where: { id: session.session.id },
+          select: { activeUserRoleId: true },
+        }),
+        activePeriod
+          ? prisma.userRole.findMany({
+              where: {
+                userId: session.user.id,
+                periodId: activePeriod.id,
+                revokedAt: null,
+              },
+              select: { id: true },
+            })
+          : Promise.resolve([]),
+      ]);
+
+      const hasValidActiveRole =
+        Boolean(dbSession?.activeUserRoleId) &&
+        activeRoleRows.some((r) => r.id === dbSession?.activeUserRoleId);
+
+      const targetPath =
+        activeRoleRows.length >= 2 && !hasValidActiveRole
+          ? "/select-role"
+          : activeRoleRows.length === 0
+            ? "/select-role"
+            : "/portal";
+
       return NextResponse.redirect(new URL(targetPath, request.url));
     } catch {
       return NextResponse.next();
@@ -80,6 +118,8 @@ export const config = {
   matcher: [
     "/login",
     "/login/:path*",
+    "/select-role",
+    "/select-role/:path*",
     "/portal/:path*",
     "/events/:path*",
     "/tasks/:path*",

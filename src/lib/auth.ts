@@ -17,7 +17,6 @@ import { prisma } from "./prisma";
 const ac = createAccessControl(defaultStatements);
 
 const adminRolesMap = {
-  super_user: ac.newRole(adminAc.statements),
   admin: ac.newRole(adminAc.statements),
   anggota: ac.newRole(userAc.statements),
 };
@@ -64,6 +63,13 @@ export const auth = betterAuth({
   session: {
     expiresIn: 60 * 60 * 24 * 7,
     updateAge: 60 * 60 * 24,
+    additionalFields: {
+      activeUserRoleId: {
+        type: "string",
+        required: false,
+        input: false,
+      },
+    },
   },
   advanced: {
     useSecureCookies: isProd,
@@ -121,7 +127,7 @@ export const auth = betterAuth({
       ac,
       roles: adminRolesMap,
       defaultRole: "anggota",
-      adminRoles: ["super_user", "admin"],
+      adminRoles: ["admin"],
     }),
     // nextCookies() MUST always be the last plugin in the array
     nextCookies(),
