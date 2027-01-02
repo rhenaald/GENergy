@@ -3,6 +3,8 @@
 import { Shield } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ROLE_META, formatRoleScopeLabel } from "@/lib/permissions";
+import { cn } from "@/lib/utils";
 import type { SessionUserDTO } from "@/types/shared";
 import { ChangePasswordForm } from "../components/ChangePasswordForm";
 import { EditProfileForm } from "../components/EditProfileForm";
@@ -74,21 +76,24 @@ export function SettingsView({
               {sessionUser.activeRoles.length === 0 ? (
                 <Badge variant="outline">Belum ada role aktif</Badge>
               ) : (
-                sessionUser.activeRoles.map((role) => (
-                  <Badge
-                    key={role.id}
-                    variant={
-                      role.role === "SUPER_USER"
-                        ? "destructive"
-                        : role.role === "ADMIN"
-                        ? "default"
-                        : "secondary"
-                    }
-                  >
-                    {role.role}
-                    {role.divisionName ? ` · ${role.divisionName}` : " · Global"}
-                  </Badge>
-                ))
+                sessionUser.activeRoles.map((role) => {
+                  const meta = ROLE_META[role.role];
+                  const isCurrent = sessionUser.activeRole?.id === role.id;
+                  return (
+                    <Badge
+                      key={role.id}
+                      variant="outline"
+                      className={cn(
+                        "border font-medium",
+                        meta.badgeClassName,
+                        isCurrent && "ring-2 ring-primary/30"
+                      )}
+                    >
+                      {meta.shortLabel} · {formatRoleScopeLabel(role)}
+                      {isCurrent ? " (Aktif)" : ""}
+                    </Badge>
+                  );
+                })
               )}
             </div>
           </div>

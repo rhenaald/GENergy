@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { PortalView } from "@/features/portal";
-import { requireSession } from "@/lib/auth-guard";
+import { requireActiveRole } from "@/lib/auth-guard";
 
 async function PortalContent() {
-  const session = await requireSession();
+  const session = await requireActiveRole();
   return <PortalView sessionUser={session.user} />;
 }
 

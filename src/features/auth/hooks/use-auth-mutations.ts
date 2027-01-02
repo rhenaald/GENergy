@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { authClient } from "@/lib/auth-client";
 import { unwrapActionResult } from "@/lib/action-result";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/lib/mutation-toast";
 import {
   changePasswordAction,
+  switchActiveRoleAction,
   updateProfileAction,
 } from "../actions/auth.actions";
 import type {
@@ -17,6 +18,7 @@ import type {
   LoginInput,
   UpdateProfileInput,
 } from "../schemas/auth.schema";
+import type { SwitchActiveRoleInput } from "../schemas/role-switch.schema";
 
 export function useLoginMutation() {
   return useMutation({
@@ -42,7 +44,7 @@ export function useLoginMutation() {
     },
     onMutate: () => beginMutationToast("Memverifikasi akun..."),
     onSuccess: (_data, _vars, ctx) => {
-      resolveMutationToastSuccess(ctx, "Berhasil masuk. Mengalihkan ke portal...");
+      resolveMutationToastSuccess(ctx, "Berhasil masuk. Mengalihkan...");
     },
     onError: (err, _vars, ctx) => {
       resolveMutationToastError(
@@ -85,6 +87,27 @@ export function useUpdateProfileMutation() {
         ctx,
         err,
         "Gagal memperbarui profil. Silakan coba lagi."
+      );
+    },
+  });
+}
+
+export function useSwitchRoleMutation() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: SwitchActiveRoleInput) =>
+      unwrapActionResult(switchActiveRoleAction(input)),
+    onMutate: () => beginMutationToast("Mengganti mode role aktif..."),
+    onSuccess: (_data, _vars, ctx) => {
+      queryClient.clear();
+      resolveMutationToastSuccess(ctx, "Mode role aktif berhasil diperbarui.");
+    },
+    onError: (err, _vars, ctx) => {
+      resolveMutationToastError(
+        ctx,
+        err,
+        "Gagal mengganti mode role aktif. Silakan coba lagi."
       );
     },
   });

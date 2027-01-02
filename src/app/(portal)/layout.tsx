@@ -1,6 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { PortalShell } from "@/components/layout";
-import { requireSession } from "@/lib/auth-guard";
+import { requireActiveRole, requireSession } from "@/lib/auth-guard";
 
 async function PortalLayoutContent({ children }: { children: ReactNode }) {
   const session = await requireSession({ allowPasswordChange: true });
@@ -14,8 +14,10 @@ async function PortalLayoutContent({ children }: { children: ReactNode }) {
     );
   }
 
+  const activeSession = await requireActiveRole();
+
   return (
-    <PortalShell sessionUser={session.user}>
+    <PortalShell sessionUser={activeSession.user}>
       {children}
     </PortalShell>
   );

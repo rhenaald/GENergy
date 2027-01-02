@@ -1,16 +1,19 @@
 "use client";
 
 import type { CSSProperties, ReactNode } from "react";
+import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useRouter } from "@bprogress/next/app";
+import { useQueryClient } from "@tanstack/react-query";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { authClient } from "@/lib/auth-client";
-import { canMonitorMembers, isSuperUser } from "@/lib/permissions";
+import { canAccessNavTab, hasActivePermission } from "@/lib/permissions";
 import type { MainTab, SessionUserDTO } from "@/types/shared";
 import { DesktopSidebar } from "./DesktopSidebar";
 import { MobileBottomNav } from "./MobileBottomNav";
 import { PortalInsetHeader } from "./PortalInsetHeader";
+import { RoleSwitcher } from "./RoleSwitcher";
 import { PORTAL_NAV_GROUPS, PORTAL_NAV_ITEMS } from "./nav.data";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -30,12 +33,19 @@ export function PortalShell({ sessionUser, children }: PortalShellProps) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const queryClient = useQueryClient();
 
-  const canMonitor = canMonitorMembers(sessionUser.activeRoles);
-  const superUser = isSuperUser(sessionUser.activeRoles);
+  const canManageUsers = hasActivePermission(
+    sessionUser.activeRole,
+    "users:manage"
+  );
+  const canViewAudit = hasActivePermission(
+    sessionUser.activeRole,
+    "audit:view"
+  );
 
-  const visibleNavItems = PORTAL_NAV_ITEMS.filter(
-    (item) => item.id !== "monitoring" || canMonitor
+  const visibleNavItems = PORTAL_NAV_ITEMS.filter((item) =>
+    canAccessNavTab(sessionUser.activeRole, item.id)
   );
 
   const isPortalRoute = pathname === "/portal";
@@ -43,7 +53,9 @@ export function PortalShell({ sessionUser, children }: PortalShellProps) {
   const activeTab: MainTab | null = isPortalRoute
     ? visibleNavItems.some((item) => item.id === tabParam)
       ? (tabParam as MainTab)
-      : "dashboard"
+      : tabParam
+        ? null
+        : "dashboard"
     : null;
 
   const activeNav = activeTab
@@ -67,6 +79,7 @@ export function PortalShell({ sessionUser, children }: PortalShellProps) {
     : undefined;
 
   const handleLogout = async () => {
+    queryClient.clear();
     await authClient.signOut();
     router.replace("/login");
     router.refresh();
@@ -85,19 +98,37 @@ export function PortalShell({ sessionUser, children }: PortalShellProps) {
           navGroups={PORTAL_NAV_GROUPS}
           visibleNavItems={visibleNavItems}
           activeTab={activeTab}
+          sessionUser={sessionUser}
           user={{
             fullName: sessionUser.name,
             avatarInitials: sessionUser.avatarInitials,
             nim: sessionUser.username,
             divisionName: sessionUser.divisionName,
           }}
-          isSuperUser={superUser}
+          canManageUsers={canManageUsers}
+          canViewAudit={canViewAudit}
           onNavigate={handleNavigate}
           onOpenSearch={handleOpenSearch}
           onLogout={handleLogout}
         />
 
         <SidebarInset className="min-w-0 pb-24 md:pb-10">
+          <div className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-border/70 bg-background/95 px-4 backdrop-blur-md md:hidden no-print">
+            <div className="flex min-w-0 items-center gap-2">
+              <Image
+                src="/images/logo-genbi-unsil.png"
+                alt="Logo GenBI Unsil"
+                width={24}
+                height={24}
+                className="size-6 shrink-0 object-contain"
+              />
+              <span className="truncate font-heading text-sm font-extrabold tracking-tight text-sidebar-primary">
+                GENergy
+              </span>
+            </div>
+            <RoleSwitcher sessionUser={sessionUser} variant="compact" />
+          </div>
+
           <PortalInsetHeader
             activeNav={activeNav}
             pageTitle={pageTitle}
@@ -112,8 +143,10 @@ export function PortalShell({ sessionUser, children }: PortalShellProps) {
 
         <MobileBottomNav
           activeTab={activeTab}
-          canMonitor={canMonitor}
-          isSuperUser={superUser}
+          visibleNavItems={visibleNavItems}
+          canManageUsers={canManageUsers}
+          canViewAudit={canViewAudit}
+          hasMultipleRoles={sessionUser.activeRoles.length >= 2}
           onNavigate={handleNavigate}
           onLogout={handleLogout}
         />

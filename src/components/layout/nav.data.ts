@@ -13,6 +13,7 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     label: "Dashboard",
     shortLabel: "Dashboard",
     subtitle: "Ringkasan poin keaktifan, peringkat & agenda",
+    requiredPermission: "portal:view",
   },
   {
     id: "events",
@@ -20,6 +21,7 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     label: "Event & Absensi",
     shortLabel: "Event",
     subtitle: "Agenda Bidang, GenBI, BI & form kehadiran",
+    requiredPermission: "portal:view",
   },
   {
     id: "tasks",
@@ -27,6 +29,8 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     label: "Tugas & Evaluasi",
     shortLabel: "Tugas",
     subtitle: "Daftar tugas aktif dan penilaian poin",
+    requiredPermission: "portal:view",
+    featureFlag: "TASKS_MODULE",
   },
   {
     id: "content",
@@ -34,6 +38,8 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     label: "Team Konten",
     shortLabel: "Konten",
     subtitle: "Pembagian tim, tema, brief, ACC & submit",
+    requiredPermission: "portal:view",
+    featureFlag: "CONTENT_MODULE",
   },
   {
     id: "rapor",
@@ -41,12 +47,15 @@ export const PORTAL_NAV_ITEMS: NavItem[] = [
     label: "Rapor & Prestasi",
     shortLabel: "Rapor",
     subtitle: "Rekam jejak kesibukan, prestasi & cetak PDF",
+    requiredPermission: "attendance:view_self",
+    featureFlag: "RAPOR_LEGACY_MODULE",
   },
   {
     id: "monitoring",
     group: "EVALUASI",
-    label: "Monitoring Anggota",
+    label: "Monitoring & Laporan",
     shortLabel: "Pantau",
-    subtitle: "Pantau keaktifan, kehadiran & prestasi anggota GenBI",
+    subtitle: "Pantau kehadiran & laporan kinerja sesuai scope role aktif",
+    featureFlag: "PIC_REPORT_MODULE",
   },
 ];

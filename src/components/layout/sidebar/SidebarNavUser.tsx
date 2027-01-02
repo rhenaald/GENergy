@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import {
+  ArrowLeftRight,
   ChevronsUpDown,
   History,
   Home,
@@ -36,13 +37,17 @@ export interface SidebarUserInfo {
 
 interface SidebarNavUserProps {
   user: SidebarUserInfo;
-  isSuperUser: boolean;
+  canManageUsers: boolean;
+  canViewAudit: boolean;
+  hasMultipleRoles: boolean;
   onLogout: () => void;
 }
 
 export function SidebarNavUser({
   user,
-  isSuperUser,
+  canManageUsers,
+  canViewAudit,
+  hasMultipleRoles,
   onLogout,
 }: SidebarNavUserProps) {
   const { isMobile } = useSidebar();
@@ -114,23 +119,34 @@ export function SidebarNavUser({
                   <span>Pengaturan &amp; Password</span>
                 </DropdownMenuItem>
 
-                {isSuperUser && (
-                  <>
-                    <DropdownMenuItem
-                      render={<Link href="/users" />}
-                      className="cursor-pointer"
-                    >
-                      <Users className="size-4" />
-                      <span>Manajemen Akun</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      render={<Link href="/audit" />}
-                      className="cursor-pointer"
-                    >
-                      <History className="size-4" />
-                      <span>Audit Log</span>
-                    </DropdownMenuItem>
-                  </>
+                {hasMultipleRoles && (
+                  <DropdownMenuItem
+                    render={<Link href="/select-role" />}
+                    className="cursor-pointer"
+                  >
+                    <ArrowLeftRight className="size-4" />
+                    <span>Ganti Mode Role</span>
+                  </DropdownMenuItem>
+                )}
+
+                {canManageUsers && (
+                  <DropdownMenuItem
+                    render={<Link href="/users" />}
+                    className="cursor-pointer"
+                  >
+                    <Users className="size-4" />
+                    <span>Manajemen Akun</span>
+                  </DropdownMenuItem>
+                )}
+
+                {canViewAudit && (
+                  <DropdownMenuItem
+                    render={<Link href="/audit" />}
+                    className="cursor-pointer"
+                  >
+                    <History className="size-4" />
+                    <span>Audit Log</span>
+                  </DropdownMenuItem>
                 )}
 
                 <DropdownMenuItem

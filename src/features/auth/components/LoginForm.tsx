@@ -44,7 +44,7 @@ export function LoginForm() {
   const onSubmit = async (values: LoginInput) => {
     try {
       await loginMutation.mutateAsync(values);
-      router.replace("/portal");
+      router.replace("/select-role");
       router.refresh();
     } catch (err) {
       setError("root.server", {

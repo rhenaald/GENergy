@@ -1,7 +1,8 @@
 "use client";
 
 import { Sidebar, SidebarContent } from "@/components/ui/sidebar";
-import type { MainTab, NavGroup, NavItem } from "@/types/shared";
+import type { MainTab, NavGroup, NavItem, SessionUserDTO } from "@/types/shared";
+import { RoleSwitcher } from "./RoleSwitcher";
 import { SidebarBrandHeader } from "./sidebar/SidebarBrandHeader";
 import { SidebarNavMain } from "./sidebar/SidebarNavMain";
 import { SidebarNavSecondary } from "./sidebar/SidebarNavSecondary";
@@ -11,8 +12,10 @@ export interface DesktopSidebarProps {
   navGroups: NavGroup[];
   visibleNavItems: NavItem[];
   activeTab: MainTab | null;
+  sessionUser: SessionUserDTO;
   user: SidebarUserInfo;
-  isSuperUser: boolean;
+  canManageUsers: boolean;
+  canViewAudit: boolean;
   onNavigate: (tab: MainTab) => void;
   onOpenSearch?: () => void;
   onLogout: () => void;
@@ -22,8 +25,10 @@ export function DesktopSidebar({
   navGroups,
   visibleNavItems,
   activeTab,
+  sessionUser,
   user,
-  isSuperUser,
+  canManageUsers,
+  canViewAudit,
   onNavigate,
   onOpenSearch,
   onLogout,
@@ -31,6 +36,9 @@ export function DesktopSidebar({
   return (
     <Sidebar variant="inset" collapsible="icon" className="no-print">
       <SidebarBrandHeader />
+      <div className="px-2 pb-1 group-data-[collapsible=icon]:px-0">
+        <RoleSwitcher sessionUser={sessionUser} variant="sidebar" />
+      </div>
       <SidebarContent>
         <SidebarNavMain
           navGroups={navGroups}
@@ -42,7 +50,9 @@ export function DesktopSidebar({
       </SidebarContent>
       <SidebarNavUser
         user={user}
-        isSuperUser={isSuperUser}
+        canManageUsers={canManageUsers}
+        canViewAudit={canViewAudit}
+        hasMultipleRoles={sessionUser.activeRoles.length >= 2}
         onLogout={onLogout}
       />
     </Sidebar>
